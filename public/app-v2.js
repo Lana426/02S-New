@@ -20386,8 +20386,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     F6: { n: 'Outlook vs AOP', k: 'm', plain: 'How far the full-year outlook sits from plan.', formula: 'Full-year outlook − full-year AOP.', cut: 'Pillar × product line × region × business unit' },
     D2: { n: 'Pipeline conversion', k: 'p', plain: 'Share of pursued opportunities that become sold work.', formula: 'Sold ÷ total opportunities, by count and by dollars.', cut: 'Pillar × product line × region' },
     D3: { n: 'Attach rate', k: 'p', plain: 'How often a McCarthy project that could use 02S does.', formula: 'Dollars using 02S ÷ eligible McCarthy dollars.', cut: 'Pillar × product line × region × business unit' },
-    O1: { n: 'Equipment time utilization', k: 'p', plain: 'How much of the time equipment is out earning.', formula: 'Hours in use ÷ hours available.', cut: 'Asset type × product line' },
-    O2: { n: 'Equipment financial utilization', k: 'p', plain: 'How much of what the equipment could earn at standard rates it actually earns.', formula: 'Actual revenue ÷ potential revenue if the asset were on rent at standard rates.', cut: 'Asset type × product line' },
+    O1: { n: 'Equipment time utilization', k: 'p', plain: 'How much of the time equipment is out earning.', formula: 'Hours in use ÷ hours available, trailing 4 weeks. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
+    O2: { n: 'Equipment financial utilization', k: 'p', plain: 'How much of what the equipment could earn at standard rates it actually earns.', formula: 'Actual revenue ÷ potential revenue if the asset were on rent at standard rates, trailing 4 weeks. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
     O3: { n: 'Professional services billable utilization', k: 'p', plain: 'Share of available hours billed to clients.', formula: 'Billable hours ÷ available hours.', cut: 'Product line × region' },
     C1: { n: 'Respond time', k: 'd', plain: 'How long a request waits before 02S picks it up.', formula: 'Median days a delivery plan unit (DPU) spends in Draft, from request to first response.', cut: 'Pillar × product line × service center' },
     C2: { n: 'Close time', k: 'd', plain: 'How long a request takes from submission to completion.', formula: 'Median days from request to Completed / Closed, summed across the DPU’s states.', cut: 'Pillar × product line × service center' },
@@ -20398,17 +20398,20 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     T1: { n: 'Opportunities tied to CMiC jobs', k: 'p', plain: 'Share of opportunities matched to their CMiC job.', formula: 'Opportunities with a CMiC job ÷ all opportunities.', cut: 'Pillar × region' },
     T2: { n: 'Opportunities with an execution plan', k: 'p', plain: 'Share of tied opportunities that have an execution plan.', formula: 'Opportunities with an execution plan ÷ opportunities tied to a CMiC job.', cut: 'Pillar × product line' },
     T3: { n: 'Sold vs planned gap', k: 'm', plain: 'Sold value that did not carry into the execution plan.', formula: 'Sold value − execution plan value, for opportunities with a plan.', cut: 'Pillar × product line' },
+    O5: { n: 'Committed utilization, next 4 weeks', k: 'p', plain: 'How much of the equipment is already spoken for over the next four weeks.', formula: 'Hours on confirmed orders and reservations ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
+    O6: { n: 'Projected utilization, next 4 weeks', k: 'p', plain: 'Where utilization is likely to land once expected work is added to what is committed.', formula: '(Committed hours + probability-weighted hours from open quotes and execution plans) ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
+    O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), trailing 4 weeks.', cut: 'Asset type' },
     O4: { n: '02S Utilization Index', k: 'i', plain: 'How hard each pillar’s people and assets work against its target.', formula: 'Utilization ÷ pillar target, averaged across pillars. 100 = on target.', cut: 'Pillar' }
   };
   var TABS = {
     overview: { n: 'Overview', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'O1', 'O2', 'O3', 'O4', 'C1', 'C2', 'T1', 'T2', 'T3'] },
     financial: { n: 'Financial', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'F2', 'F3', 'F5', 'F6'] },
     demand: { n: 'Demand & adoption', m: ['D2', 'D3', 'T1', 'T2', 'T3'] },
-    operational: { n: 'Operational', m: ['O1', 'O2', 'O3', 'O4'] },
+    operational: { n: 'Operational', m: ['O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'] },
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
   var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var CT3 = { screen: 'overview', opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -20519,14 +20522,27 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     });
     return den ? num / den : 0;
   }
-  function utilData(f) {
+  var OWN_SH = { 'Excavators': .64, 'Telehandlers': .58, 'Scissor & boom lifts': .52, 'Generators & power': .71, 'Light towers': .77, 'Trailers & containers': .82, 'Skid steers & loaders': .55 };
+  var FWD_C = [.97, .88, .78, .68], FWD_P = [1.0, .97, .93, .9];
+  function utilData(f, own) {
+    own = own || 'all';
     var scs = REG.filter(function (g) { return f.region === 'All' || f.region === g.k; }), n = scs.length;
     var plAdj = PLS.some(function (p) { return p.n === f.pl && p.pillar === 'Equipment'; }) ? Math.sin(hsh(f.pl)) * .03 : 0;
-    var eq = ASSET_TYPES.map(function (a) { var t = 0, fi = 0; scs.forEach(function (g) { t += a[1] + SC_MOD[g.k] + plAdj; fi += a[2] + SC_MOD[g.k] * .8 + plAdj; }); return { n: a[0], t: t / n, fi: fi / n }; });
+    var eq = ASSET_TYPES.map(function (a) { var t = 0, fi = 0; scs.forEach(function (g) { t += a[1] + SC_MOD[g.k] + plAdj; fi += a[2] + SC_MOD[g.k] * .8 + plAdj; }); var o = own === 'owned'; return { n: a[0], t: t / n - (o ? .03 + .05 * (1 - OWN_SH[a[0]]) : 0), fi: fi / n - (o ? .03 + .05 * (1 - OWN_SH[a[0]]) : 0), os: OWN_SH[a[0]] }; });
     var ps = SVC_LINES.filter(function (s) { return f.pl === 'All' || f.pl === s[0]; }).map(function (s) { var u = 0; scs.forEach(function (g) { u += s[1] + SC_MOD[g.k] / 2; }); return { n: s[0], u: u / n }; });
     if (!ps.length) ps = SVC_LINES.map(function (s) { return { n: s[0], u: s[1] }; });
     var avg = function (a, k) { return a.length ? a.reduce(function (x, y) { return x + y[k]; }, 0) / a.length : 0; };
-    return { eq: eq, ps: ps, eqT: avg(eq, 't'), eqF: avg(eq, 'fi'), psU: avg(ps, 'u') };
+    return { eq: eq, ps: ps, eqT: avg(eq, 't'), eqF: avg(eq, 'fi'), psU: avg(ps, 'u'), own: avg(eq, 'os') };
+  }
+  function fwdData(f, own) {
+    var U = utilData(f, own), wk = [0, 1, 2, 3].map(function (w) { return { c: 0, p: 0 }; });
+    var rows = U.eq.map(function (a) {
+      var cw = FWD_C.map(function (k) { return Math.min(.98, a.t * k); }), pw = FWD_P.map(function (k, i) { return Math.min(.98, Math.max(cw[i], a.t * k * (own === 'owned' ? .98 : 1))); });
+      cw.forEach(function (v, i) { wk[i].c += v / U.eq.length; wk[i].p += pw[i] / U.eq.length; });
+      return { n: a.n, c: cw.reduce(function (x, y) { return x + y; }, 0) / 4, p: pw.reduce(function (x, y) { return x + y; }, 0) / 4 };
+    });
+    var c4 = wk.reduce(function (x, w) { return x + w.c; }, 0) / 4, p4 = wk.reduce(function (x, w) { return x + w.p; }, 0) / 4;
+    return { wk: wk, rows: rows, c4: c4, p4: p4, cov: p4 ? c4 / p4 : 0 };
   }
   var SVC_STATES = ['Draft', 'In Scoping / Pricing', 'Pending Approval', 'Approved', 'Released to Order', 'Fulfilled / Delivered'];
   var LIMIT_DPU = 250;
@@ -20569,8 +20585,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var soldEp = tiedCnt ? P.sold * eps / tiedCnt : 0;
     return { opps: cnt, tied: tiedP, tiedCnt: tiedCnt, eps: eps, ep: tiedCnt ? eps / tiedCnt : 0, soldEp: soldEp, gap: soldEp * .14 };
   }
-  function indexOf(f) {
-    var U = utilData(f), parts = [];
+  function indexOf(f, own) {
+    var U = utilData(f, own), parts = [];
     if (f.pillar === 'All' || f.pillar === 'Equipment') parts.push(U.eqT / UTIL_TARGET.Equipment * 100);
     if (f.pillar === 'All' || f.pillar === 'Professional services') parts.push(U.psU / UTIL_TARGET['Professional services'] * 100);
     return parts.length ? parts.reduce(function (a, b) { return a + b; }, 0) / parts.length : 0;
@@ -20591,10 +20607,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       else if (id === 'O2') v = utilData(f).eqF;
       else if (id === 'O3') v = utilData(f).psU;
       else if (id === 'O4') v = indexOf(f);
+      else if (id === 'O5') v = fwdData(f, 'all').c4;
+      else if (id === 'O6') v = fwdData(f, 'all').p4;
+      else if (id === 'O7') v = utilData(f, 'all').own;
     } finally { CT3.f = save; }
     return v;
   }
-  function fmtv(id, v) { var k = MET[id].k; if (id === 'T1') return fp(v, 0); if (k === 'd') return v.toFixed(1) + ' d'; return k === 'm' ? (id === 'F6' ? fsm(v) : fm(v)) : k === 'p' ? fp(v, id === 'O1' || id === 'O2' || id === 'O3' || id === 'D2' || id === 'D3' ? 0 : 1) : String(Math.round(v)); }
+  function fmtv(id, v) { var k = MET[id].k; if (id === 'T1') return fp(v, 0); if (k === 'd') return v.toFixed(1) + ' d'; return k === 'm' ? (id === 'F6' ? fsm(v) : fm(v)) : k === 'p' ? fp(v, id === 'O1' || id === 'O2' || id === 'O3' || id === 'O5' || id === 'O6' || id === 'O7' || id === 'D2' || id === 'D3' ? 0 : 1) : String(Math.round(v)); }
   function fdelta(id, d) { var k = MET[id].k; if (k === 'd') return (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' d'; return k === 'm' ? fsm(d) : k === 'p' ? (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1) + ' pp' : (d >= 0 ? '+' : '−') + Math.abs(Math.round(d)); }
 
   /* ───────── snapshots ───────── */
@@ -20762,8 +20781,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return h + '</div>';
   }
   function utilBody() {
-    var f = CT3.f, U = utilData(f), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
-    var b = '<div class="ct3-tiles ct3-t4">' + (showEq ? tile('O1', fp(U.eqT, 0), 'target ' + fp(UTIL_TARGET.Equipment, 0), tone(U.eqT - UTIL_TARGET.Equipment)) + tile('O2', fp(U.eqF, 0), 'of potential rental revenue', '') : '') + (showPs ? tile('O3', fp(U.psU, 0), 'target ' + fp(UTIL_TARGET['Professional services'], 0), tone(U.psU - UTIL_TARGET['Professional services'])) : '') + tile('O4', String(Math.round(indexOf(f))), '100 = on target', tone(indexOf(f) - 100)) + '</div>';
+    var f = CT3.f, U = utilData(f, CT3.own), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
+    var b = '<div class="ct3-tiles ct3-t4">' + (showEq ? tile('O1', fp(U.eqT, 0), 'target ' + fp(UTIL_TARGET.Equipment, 0), tone(U.eqT - UTIL_TARGET.Equipment)) + tile('O2', fp(U.eqF, 0), 'of potential rental revenue', '') : '') + (showPs ? tile('O3', fp(U.psU, 0), 'target ' + fp(UTIL_TARGET['Professional services'], 0), tone(U.psU - UTIL_TARGET['Professional services'])) : '') + tile('O4', String(Math.round(indexOf(f, CT3.own))), '100 = on target', tone(indexOf(f, CT3.own) - 100)) + '</div>';
     if (showEq) b += barRow('Equipment', 'target ' + fp(UTIL_TARGET.Equipment, 0), U.eqT / UTIL_TARGET.Equipment, 1, Math.round(U.eqT / UTIL_TARGET.Equipment * 100), U.eqT >= UTIL_TARGET.Equipment ? 'ct3-fg' : 'ct3-fb2');
     if (showPs) b += barRow('Professional services', 'target ' + fp(UTIL_TARGET['Professional services'], 0), U.psU / UTIL_TARGET['Professional services'], 1, Math.round(U.psU / UTIL_TARGET['Professional services'] * 100), U.psU >= UTIL_TARGET['Professional services'] ? 'ct3-fg' : 'ct3-fb2');
     return b;
@@ -20837,14 +20856,36 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       barRow('Opportunities', '', 1, null, T.opps.toLocaleString(), 'ct3-fn') + barRow('Tied to a CMiC job', '', T.tied, null, T.tiedCnt.toLocaleString(), 'ct3-fn') + barRow('With an execution plan', '', T.ep * T.tied, null, T.eps.toLocaleString(), 'ct3-fg') + '</section>';
     return h;
   }
+  function twoRow(label, c, p, tg, valTxt) {
+    var k = 1.4;
+    return '<div class="ct3-br"><div class="ct3-bl">' + escH(label) + '</div><div class="ct3-bt"><div class="ct3-bf ct3-fp" style="position:absolute;left:0;top:0;width:' + Math.min(100, p * 100 / k) + '%"></div><div class="ct3-bf ct3-fc" style="position:absolute;left:0;top:0;width:' + Math.min(100, c * 100 / k) + '%"></div>' +
+      '<div class="ct3-bm" style="left:' + (tg * 100 / k) + '%"></div></div><div class="ct3-bv">' + valTxt + '</div></div>';
+  }
+  function fwdLegend() { return '<div class="ct3-lg"><span><i style="background:var(--g900);height:8px"></i>Committed (confirmed orders)</span><span><i style="background:var(--g300);height:8px"></i>Projected (committed + expected)</span><span><i style="background:var(--g900);width:2px;height:10px"></i>Target</span></div>'; }
   function scOperational() {
-    var f = CT3.f, U = utilData(f), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
-    var tg = UTIL_TARGET, h = head('operational', 'Operational', 'Utilization by pillar');
-    h += block(0, '02S Utilization Index', '', utilBody());
-    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Equipment</h2><div class="ct3-q">By asset type</div></div></header><div class="ct3-two"><div><div class="ct3-ct">Time utilization</div>' +
-      U.eq.map(function (a) { return barRow(a.n, '', a.t, tg.Equipment, fp(a.t, 0), a.t >= tg.Equipment ? 'ct3-fg' : 'ct3-fb2'); }).join('') + '</div><div><div class="ct3-ct">Financial utilization</div>' +
-      U.eq.map(function (a) { return barRow(a.n, '', a.fi, null, fp(a.fi, 0), 'ct3-fn'); }).join('') + '</div></div></section>';
-    if (showPs) h += '<section class="ct3-blk"><header><div><h2>Professional services</h2><div class="ct3-q">Billable utilization by product line</div></div></header>' + U.ps.map(function (a) { return barRow(a.n, '', a.u, tg['Professional services'], fp(a.u, 0), a.u >= tg['Professional services'] ? 'ct3-fg' : 'ct3-fb2'); }).join('') + '</section>';
+    var f = CT3.f, own = CT3.own, fwd = CT3.opv === 'fwd', U = utilData(f, own), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
+    var tg = UTIL_TARGET, ownTxt = own === 'owned' ? 'Owned equipment only' : 'All equipment (owned + rented in)';
+    var ctl = '<span class="ct3-seg" role="group" aria-label="Time window">' + [['trail', 'Trailing 4 weeks'], ['fwd', 'Next 4 weeks']].map(function (o) { return '<button class="' + (o[0] === CT3.opv ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</span>' +
+      (showEq ? ' <span class="ct3-seg" role="group" aria-label="Equipment scope">' + [['all', 'All equipment'], ['owned', 'Owned only']].map(function (o) { return '<button class="' + (o[0] === own ? 'on' : '') + '" onclick="ct3Pref(\'own\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</span>' : '');
+    var h = head('operational', 'Operational', (fwd ? 'Committed vs projected utilization · next 4 weeks' : 'Utilization by pillar · trailing 4 weeks') + (showEq ? ' · ' + ownTxt : ''), ctl);
+    if (!fwd) {
+      h += block(0, '02S Utilization Index', 'Trailing 4 weeks', utilBody());
+      if (showEq) h += '<section class="ct3-blk"><header><div><h2>Equipment</h2><div class="ct3-q">By asset type · ' + ownTxt.toLowerCase() + '</div></div></header><div class="ct3-two"><div><div class="ct3-ct">Time utilization</div>' +
+        U.eq.map(function (a) { return barRow(a.n, '', a.t, tg.Equipment, fp(a.t, 0), a.t >= tg.Equipment ? 'ct3-fg' : 'ct3-fb2'); }).join('') + '</div><div><div class="ct3-ct">Financial utilization</div>' +
+        U.eq.map(function (a) { return barRow(a.n, '', a.fi, null, fp(a.fi, 0), 'ct3-fn'); }).join('') + '</div></div></section>';
+      if (showPs) h += '<section class="ct3-blk"><header><div><h2>Professional services</h2><div class="ct3-q">Billable utilization by product line</div></div></header>' + U.ps.map(function (a) { return barRow(a.n, '', a.u, tg['Professional services'], fp(a.u, 0), a.u >= tg['Professional services'] ? 'ct3-fg' : 'ct3-fb2'); }).join('') + '</section>';
+    } else if (showEq) {
+      var W = fwdData(f, own), gap = W.p4 - W.c4;
+      h += '<section class="ct3-blk"><header><div><h2>Equipment utilization, next 4 weeks</h2><div class="ct3-q">What is already committed, and where it is likely to land</div></div></header><div class="ct3-tiles">' +
+        tile('O5', fp(W.c4, 0), 'target ' + fp(tg.Equipment, 0), tone(W.c4 - tg.Equipment)) + tile('O6', fp(W.p4, 0), (W.p4 >= tg.Equipment ? 'At or above' : fp(tg.Equipment - W.p4, 0).replace('%', ' pts below')) + ' target', tone(W.p4 - tg.Equipment)) +
+        '<div class="ct3-tile"><div class="ct3-tl"><span>Still to be won</span></div><div class="ct3-tv">' + (gap * 100).toFixed(0) + ' pts</div><div class="ct3-ts">' + fp(W.cov, 0) + ' of projected is already committed</div></div></div>' +
+        '<div class="ct3-ct">By week</div>' + W.wk.map(function (w, i) { return twoRow('Week ' + (i + 1), w.c, w.p, tg.Equipment, fp(w.c, 0) + ' → ' + fp(w.p, 0)); }).join('') + fwdLegend() + '</section>';
+      h += '<section class="ct3-blk"><header><div><h2>By asset type</h2><div class="ct3-q">4-week average · ' + ownTxt.toLowerCase() + '</div></div></header>' + W.rows.map(function (r) { return twoRow(r.n, r.c, r.p, tg.Equipment, fp(r.c, 0) + ' → ' + fp(r.p, 0)); }).join('') + fwdLegend() + warnLine('Projected adds only opportunities with an execution plan. Execution plans are a pilot, so treat it as a lower bound.') + '</section>';
+    }
+    if (fwd && showPs && !showEq) h += '<section class="ct3-blk"><div class="ct3-q">A forward view for professional services needs staffing plans, which are not in the data for v1. Switch to trailing 4 weeks for billable utilization.</div></section>';
+    if (fwd && showPs && showEq) h += '<section class="ct3-blk"><div class="ct3-q">Professional services has no forward view in v1. It needs staffing plans, which are not yet in the data.</div></section>';
+    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented in</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · trailing 4 weeks</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
+      utilData(f, 'all').eq.map(function (a) { return barRow(a.n, '', a.os, null, fp(a.os, 0) + ' owned', 'ct3-fn'); }).join('') + '</section>';
     return h;
   }
 
@@ -20911,7 +20952,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   var DEPS = { F1: ['jobactuals', 'jobs', 'aop'], F2: ['jobactuals', 'eqcost', 'aop'], F3: ['jobactuals', 'ga02', 'gambc', 'gabud'], F4: ['billings', 'jobactuals'], F5: ['billings', 'jobactuals', 'eqcost'], F6: ['billings', 'jobactuals', 'aop'],
     K1: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K2: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K3: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K4: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'],
     D2: ['opps', 'crm'], D3: ['crm', 'opps', 'mbcjobs', 'jobs'], T1: ['opps', 'crm', 'jobs'], T2: ['opps', 'jobs', 'execplans'], T3: ['opps', 'jobs', 'execplans'],
-    O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
+    O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv'], O6: ['billings', 'execplans', 'eqinv'], O7: ['eqinv', 'eqcost'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
   function readyRows(sec) {
     return [DSD.ga02, DSD.gambc, DSD.gabud, ['Pillars and product lines', 'CMiC departments', 'a', 'Master data already in CMiC.'], DSD.billings, DSD.jobs, DSD.execplans, ['% complete forecasting, job-based lines', 'CMiC', 'n', 'Not yet in the data warehouse. Needed to forecast job-based product lines from the job forecast.'], DSD.jobactuals, DSD.aop];
   }
@@ -21021,7 +21062,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       '.ct3-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}.ct3-t2{grid-template-columns:repeat(2,minmax(0,1fr))}.ct3-t4{grid-template-columns:repeat(4,minmax(0,1fr))}.ct3-tile{border:1px solid var(--g200);border-radius:9px;padding:12px 14px;background:#fff}.ct3-tl{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--g600)}.ct3-tl>span{flex:1}.ct3-tv{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:5px 0 2px;font-variant-numeric:tabular-nums}.ct3-ts{font-size:11.5px;color:var(--g500)}' +
       '.ct3-good{color:#15803d!important}.ct3-bad{color:#b91c1c!important}.ct3-i{font-size:13px;color:var(--g400);padding:0 2px;line-height:1}.ct3-i:hover,.ct3-cam:hover{color:var(--g900)}.ct3-cam{display:inline-flex;align-items:center;gap:5px;color:var(--g400);padding:2px 3px}.ct3-camb{height:32px;padding:0 12px;border:1px solid var(--g250);border-radius:8px;background:#fff;color:var(--g700);font-size:12.5px;font-weight:600}.ct3-camb span{color:var(--g400);font-weight:600}' +
       '.ct3-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.ct3-ct{font-size:12px;font-weight:700;color:var(--g700);margin-bottom:8px;display:flex;align-items:center;gap:6px}' +
-      '.ct3-br{display:grid;grid-template-columns:minmax(110px,190px) 1fr 74px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}.ct3-bl small{display:block;font-size:10.5px;color:var(--g400)}.ct3-bt{height:12px;background:var(--g100);border-radius:6px;position:relative}.ct3-bf{height:100%;border-radius:6px;background:var(--g400)}.ct3-fg{background:#16a34a}.ct3-fb2{background:#dc2626}.ct3-fn{background:#71717a}.ct3-bm{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--g900)}.ct3-bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}' +
+      '.ct3-br{display:grid;grid-template-columns:minmax(110px,190px) 1fr 74px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}.ct3-bl small{display:block;font-size:10.5px;color:var(--g400)}.ct3-bt{height:12px;background:var(--g100);border-radius:6px;position:relative}.ct3-bf{height:100%;border-radius:6px;background:var(--g400)}.ct3-fg{background:#16a34a}.ct3-fc{background:var(--g900)}.ct3-fp{background:var(--g300)}.ct3-ha .ct3-seg{margin-right:6px}.ct3-fb2{background:#dc2626}.ct3-fn{background:#71717a}.ct3-bm{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--g900)}.ct3-bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}' +
       '.ct3-svg{width:100%;height:auto}.ct3-lg{display:flex;gap:14px;font-size:11px;color:var(--g500);margin-top:4px}.ct3-lg i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}.ct3-seg{display:inline-flex;background:var(--g100);border-radius:7px;padding:2px}.ct3-seg button{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:5px;color:var(--g600)}.ct3-seg button.on{background:#fff;color:var(--g900);box-shadow:0 1px 2px rgba(0,0,0,.1)}' +
       '.ct3-tw{overflow-x:auto}.ct3-t{width:100%;border-collapse:collapse;font-size:12.5px}.ct3-t th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--g500);font-weight:700;padding:7px 10px;border-bottom:1px solid var(--g200);white-space:nowrap}.ct3-t td{padding:9px 10px;border-bottom:1px solid var(--g100);vertical-align:top;font-variant-numeric:tabular-nums}.ct3-t td small{display:block;font-size:10.5px;color:var(--g400);font-weight:400}.ct3-dr{cursor:pointer}.ct3-dr:hover td{background:var(--g50)}.ct3-tot td{background:var(--g50);border-top:1px solid var(--g250)}.ct3-fn2{font-size:11px;color:var(--g400);margin-top:6px}' +
       '.ct3-tag{display:inline-flex;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--g100);color:var(--g600)}.ct3-av{background:#dcfce7;color:#166534}.ct3-mi p{font-size:12.5px;color:var(--g700)}.ct3-mi h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--g500);margin:12px 0 4px}.ct3-sn-r{margin-bottom:10px}.ct3-sq{border:1px solid var(--g200);border-radius:9px;padding:10px 12px;margin-bottom:10px}.ct3-sqh{display:flex;align-items:center;gap:8px;font-size:13px}.ct3-sq .ct3-t{margin-top:8px}' +
