@@ -20398,7 +20398,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     T1: { n: 'Opportunities tied to CMiC jobs', k: 'p', plain: 'Share of opportunities matched to their CMiC job.', formula: 'Opportunities with a CMiC job ÷ all opportunities.', cut: 'Pillar × region' },
     T2: { n: 'Opportunities with an execution plan', k: 'p', plain: 'Share of tied opportunities that have an execution plan.', formula: 'Opportunities with an execution plan ÷ opportunities tied to a CMiC job.', cut: 'Pillar × product line' },
     T3: { n: 'Sold vs planned gap', k: 'm', plain: 'Sold value that did not carry into the execution plan.', formula: 'Sold value − execution plan value, for opportunities with a plan.', cut: 'Pillar × product line' },
-    O5: { n: 'Committed utilization, next 4 weeks', k: 'p', plain: 'How much of the equipment is already spoken for over the next four weeks.', formula: 'Hours on confirmed orders and reservations ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
+    O5: { n: 'Committed utilization, next 4 weeks', k: 'p', plain: 'How much of the equipment is already spoken for over the next four weeks.', formula: 'Equipment: hours on confirmed orders and reservations ÷ hours available. Professional services: hours on approved execution plans ÷ available hours. Next 4 weeks.', cut: 'Asset type × owned vs all' },
     O6: { n: 'Projected utilization, next 4 weeks', k: 'p', plain: 'Where utilization is likely to land once expected work is added to what is committed.', formula: '(Committed hours + probability-weighted hours from open quotes and execution plans) ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
     O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), trailing 4 weeks.', cut: 'Asset type' },
     O4: { n: '02S Utilization Index', k: 'i', plain: 'How hard each pillar’s people and assets work against its target.', formula: 'Utilization ÷ pillar target, averaged across pillars. 100 = on target.', cut: 'Pillar' }
@@ -20722,7 +20722,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function optLabel(k, v) { var o = optsFor(k); for (var i = 0; i < o.length; i++) if (o[i][0] === v) return o[i][1]; return v; }
   function filterBar() {
     var ap = APPLY[CT3.screen] || [], f = CT3.f, nAct = 0, h = '<div class="ct3-fb"><div class="ct3-fr">';
-    h += '<div class="ct3-seg2" role="group" aria-label="Period">' + Object.keys(PERIODS).map(function (k) { return '<button class="' + (f.period === k ? 'on' : '') + '" onclick="ct3Set(\'period\',\'' + k + '\')">' + PERIODS[k][0] + '</button>'; }).join('') + '</div>';
+    if (CT3.screen === 'operational') h += '<div class="ct3-seg2" role="group" aria-label="Time window">' + [['trail', 'Trailing 4 weeks'], ['fwd', 'Next 4 weeks']].map(function (o) { return '<button class="' + (o[0] === CT3.opv ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</div>';
+    else h += '<div class="ct3-seg2" role="group" aria-label="Period">' + Object.keys(PERIODS).map(function (k) { return '<button class="' + (f.period === k ? 'on' : '') + '" onclick="ct3Set(\'period\',\'' + k + '\')">' + PERIODS[k][0] + '</button>'; }).join('') + '</div>';
     h += '<span class="ct3-vr"></span>';
     FLT_ORDER.forEach(function (k) {
       if (k === 'period') return;
@@ -20865,8 +20866,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function scOperational() {
     var f = CT3.f, own = CT3.own, fwd = CT3.opv === 'fwd', U = utilData(f, own), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
     var tg = UTIL_TARGET, ownTxt = own === 'owned' ? 'Owned equipment only' : 'All equipment (owned + rented in)';
-    var ctl = '<span class="ct3-seg" role="group" aria-label="Time window">' + [['trail', 'Trailing 4 weeks'], ['fwd', 'Next 4 weeks']].map(function (o) { return '<button class="' + (o[0] === CT3.opv ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</span>' +
-      (showEq ? ' <span class="ct3-seg" role="group" aria-label="Equipment scope">' + [['all', 'All equipment'], ['owned', 'Owned only']].map(function (o) { return '<button class="' + (o[0] === own ? 'on' : '') + '" onclick="ct3Pref(\'own\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</span>' : '');
+    var ctl = (showEq ? '<span class="ct3-seg" role="group" aria-label="Equipment scope">' + [['all', 'All equipment'], ['owned', 'Owned only']].map(function (o) { return '<button class="' + (o[0] === own ? 'on' : '') + '" onclick="ct3Pref(\'own\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</span>' : '');
     var h = head('operational', 'Operational', (fwd ? 'Committed vs projected utilization · next 4 weeks' : 'Utilization by pillar · trailing 4 weeks') + (showEq ? ' · ' + ownTxt : ''), ctl);
     if (!fwd) {
       h += block(0, '02S Utilization Index', 'Trailing 4 weeks', utilBody());
@@ -20875,16 +20875,20 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
         U.eq.map(function (a) { return barRow(a.n, '', a.fi, null, fp(a.fi, 0), 'ct3-fn'); }).join('') + '</div></div></section>';
       if (showPs) h += '<section class="ct3-blk"><header><div><h2>Professional services</h2><div class="ct3-q">Billable utilization by product line</div></div></header>' + U.ps.map(function (a) { return barRow(a.n, '', a.u, tg['Professional services'], fp(a.u, 0), a.u >= tg['Professional services'] ? 'ct3-fg' : 'ct3-fb2'); }).join('') + '</section>';
     } else if (showEq) {
-      var W = fwdData(f, own), gap = W.p4 - W.c4;
-      h += '<section class="ct3-blk"><header><div><h2>Equipment utilization, next 4 weeks</h2><div class="ct3-q">What is already committed, and where it is likely to land</div></div></header><div class="ct3-tiles">' +
+      var W = fwdData(f, own);
+      h += '<section class="ct3-blk"><header><div><h2>Equipment utilization, next 4 weeks</h2><div class="ct3-q">What is already committed, and where it is likely to land</div></div></header><div class="ct3-tiles ct3-t2">' +
         tile('O5', fp(W.c4, 0), 'target ' + fp(tg.Equipment, 0), tone(W.c4 - tg.Equipment)) + tile('O6', fp(W.p4, 0), (W.p4 >= tg.Equipment ? 'At or above' : fp(tg.Equipment - W.p4, 0).replace('%', ' pts below')) + ' target', tone(W.p4 - tg.Equipment)) +
-        '<div class="ct3-tile"><div class="ct3-tl"><span>Still to be won</span></div><div class="ct3-tv">' + (gap * 100).toFixed(0) + ' pts</div><div class="ct3-ts">' + fp(W.cov, 0) + ' of projected is already committed</div></div></div>' +
+        '</div>' +
         '<div class="ct3-ct">By week</div>' + W.wk.map(function (w, i) { return twoRow('Week ' + (i + 1), w.c, w.p, tg.Equipment, fp(w.c, 0) + ' → ' + fp(w.p, 0)); }).join('') + fwdLegend() + '</section>';
       h += '<section class="ct3-blk"><header><div><h2>By asset type</h2><div class="ct3-q">4-week average · ' + ownTxt.toLowerCase() + '</div></div></header>' + W.rows.map(function (r) { return twoRow(r.n, r.c, r.p, tg.Equipment, fp(r.c, 0) + ' → ' + fp(r.p, 0)); }).join('') + fwdLegend() + warnLine('Projected adds only opportunities with an execution plan. Execution plans are a pilot, so treat it as a lower bound.') + '</section>';
     }
-    if (fwd && showPs && !showEq) h += '<section class="ct3-blk"><div class="ct3-q">A forward view for professional services needs staffing plans, which are not in the data for v1. Switch to trailing 4 weeks for billable utilization.</div></section>';
-    if (fwd && showPs && showEq) h += '<section class="ct3-blk"><div class="ct3-q">Professional services has no forward view in v1. It needs staffing plans, which are not yet in the data.</div></section>';
-    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented in</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · trailing 4 weeks</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
+    if (fwd && showPs) {
+      var tp = tg['Professional services'];
+      h += '<section class="ct3-blk"><header><div><h2>Professional services, next 4 weeks</h2><div class="ct3-q">Billable utilization by product line · committed from approved execution plans, projected adds planned work still pending</div></div></header>' +
+        U.ps.map(function (a, i) { var c = Math.min(.98, a.u * .86), pr = Math.min(.98, Math.max(c, a.u * .97)); return twoRow(a.n, c, pr, tp, fp(c, 0) + ' → ' + fp(pr, 0)); }).join('') + fwdLegend() +
+        warnLine('Based on execution plans, which are a pilot in v1. Staffed hours come from time capture and department assignments.') + '</section>';
+    }
+    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · trailing 4 weeks</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
       utilData(f, 'all').eq.map(function (a) { return barRow(a.n, '', a.os, null, fp(a.os, 0) + ' owned', 'ct3-fn'); }).join('') + '</section>';
     return h;
   }
@@ -20952,7 +20956,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   var DEPS = { F1: ['jobactuals', 'jobs', 'aop'], F2: ['jobactuals', 'eqcost', 'aop'], F3: ['jobactuals', 'ga02', 'gambc', 'gabud'], F4: ['billings', 'jobactuals'], F5: ['billings', 'jobactuals', 'eqcost'], F6: ['billings', 'jobactuals', 'aop'],
     K1: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K2: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K3: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K4: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'],
     D2: ['opps', 'crm'], D3: ['crm', 'opps', 'mbcjobs', 'jobs'], T1: ['opps', 'crm', 'jobs'], T2: ['opps', 'jobs', 'execplans'], T3: ['opps', 'jobs', 'execplans'],
-    O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv'], O6: ['billings', 'execplans', 'eqinv'], O7: ['eqinv', 'eqcost'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
+    O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv', 'execplans', 'emptime'], O6: ['billings', 'execplans', 'eqinv', 'emptime'], O7: ['eqinv', 'eqcost'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
   function readyRows(sec) {
     return [DSD.ga02, DSD.gambc, DSD.gabud, ['Pillars and product lines', 'CMiC departments', 'a', 'Master data already in CMiC.'], DSD.billings, DSD.jobs, DSD.execplans, ['% complete forecasting, job-based lines', 'CMiC', 'n', 'Not yet in the data warehouse. Needed to forecast job-based product lines from the job forecast.'], DSD.jobactuals, DSD.aop];
   }
