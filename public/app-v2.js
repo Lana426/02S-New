@@ -20386,8 +20386,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     F6: { n: 'Outlook vs AOP', k: 'm', plain: 'How far the full-year outlook sits from plan.', formula: 'Full-year outlook − full-year AOP.', cut: 'Pillar × product line × region × business unit' },
     D2: { n: 'Pipeline conversion', k: 'p', plain: 'Share of pursued opportunities that become sold work.', formula: 'Sold ÷ total opportunities, by count and by dollars.', cut: 'Pillar × product line × region' },
     D3: { n: 'Attach rate', k: 'p', plain: 'How often a McCarthy project that could use 02S does.', formula: 'Dollars using 02S ÷ eligible McCarthy dollars.', cut: 'Pillar × product line × region × business unit' },
-    O1: { n: 'Equipment time utilization', k: 'p', plain: 'How much of the time equipment is out earning.', formula: 'Hours in use ÷ hours available, trailing 4 weeks. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
-    O2: { n: 'Equipment financial utilization', k: 'p', plain: 'How much of what the equipment could earn at standard rates it actually earns.', formula: 'Actual revenue ÷ potential revenue if the asset were on rent at standard rates, trailing 4 weeks. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
+    O1: { n: 'Equipment time utilization', k: 'p', plain: 'How much of the time equipment is out earning.', formula: 'Hours in use ÷ hours available, over the selected period. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
+    O2: { n: 'Equipment financial utilization', k: 'p', plain: 'How much of what the equipment could earn at standard rates it actually earns.', formula: 'Actual revenue ÷ potential revenue if the asset were on rent at standard rates, over the selected period. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
     O3: { n: 'Professional services billable utilization', k: 'p', plain: 'Share of available hours billed to clients.', formula: 'Billable hours ÷ available hours.', cut: 'Product line × region' },
     C1: { n: 'Respond time', k: 'd', plain: 'How long a request waits before 02S picks it up.', formula: 'Median days a delivery plan unit (DPU) spends in Draft, from request to first response.', cut: 'Pillar × product line × service center' },
     C2: { n: 'Close time', k: 'd', plain: 'How long a request takes from submission to completion.', formula: 'Median days from request to Completed / Closed, summed across the DPU’s states.', cut: 'Pillar × product line × service center' },
@@ -20400,7 +20400,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     T3: { n: 'Sold vs planned gap', k: 'm', plain: 'Sold value that did not carry into the execution plan.', formula: 'Sold value − execution plan value, for opportunities with a plan.', cut: 'Pillar × product line' },
     O5: { n: 'Committed utilization, next 4 weeks', k: 'p', plain: 'How much of the equipment is already spoken for over the next four weeks.', formula: 'Equipment: hours on confirmed orders and reservations ÷ hours available. Professional services: hours on approved execution plans ÷ available hours. Next 4 weeks.', cut: 'Asset type × owned vs all' },
     O6: { n: 'Projected utilization, next 4 weeks', k: 'p', plain: 'Where utilization is likely to land once expected work is added to what is committed.', formula: '(Committed hours + probability-weighted hours from open quotes and execution plans) ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
-    O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), trailing 4 weeks.', cut: 'Asset type' },
+    O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), over the selected period.', cut: 'Asset type' },
     O4: { n: '02S Utilization Index', k: 'i', plain: 'How hard each pillar’s people and assets work against its target.', formula: 'Utilization ÷ pillar target, averaged across pillars. 100 = on target.', cut: 'Pillar' }
   };
   var TABS = {
@@ -20722,8 +20722,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function optLabel(k, v) { var o = optsFor(k); for (var i = 0; i < o.length; i++) if (o[i][0] === v) return o[i][1]; return v; }
   function filterBar() {
     var ap = APPLY[CT3.screen] || [], f = CT3.f, nAct = 0, h = '<div class="ct3-fb"><div class="ct3-fr">';
-    if (CT3.screen === 'operational') h += '<div class="ct3-seg2" role="group" aria-label="Time window">' + [['trail', 'Trailing 4 weeks'], ['fwd', 'Next 4 weeks']].map(function (o) { return '<button class="' + (o[0] === CT3.opv ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</div>';
-    else h += '<div class="ct3-seg2" role="group" aria-label="Period">' + Object.keys(PERIODS).map(function (k) { return '<button class="' + (f.period === k ? 'on' : '') + '" onclick="ct3Set(\'period\',\'' + k + '\')">' + PERIODS[k][0] + '</button>'; }).join('') + '</div>';
+    var opS = CT3.screen === 'operational';
+    h += '<div class="ct3-seg2" role="group" aria-label="Period">' + Object.keys(PERIODS).map(function (k) { return '<button class="' + (f.period === k && !(opS && CT3.opv === 'fwd') ? 'on' : '') + '" onclick="' + (opS ? 'CT3Op(\'trail\');' : '') + 'ct3Set(\'period\',\'' + k + '\')">' + PERIODS[k][0] + '</button>'; }).join('') + (opS ? '<button class="' + (CT3.opv === 'fwd' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'fwd\')">Next 4 weeks</button>' : '') + '</div>';
     h += '<span class="ct3-vr"></span>';
     FLT_ORDER.forEach(function (k) {
       if (k === 'period') return;
@@ -20867,9 +20867,9 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var f = CT3.f, own = CT3.own, fwd = CT3.opv === 'fwd', U = utilData(f, own), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
     var tg = UTIL_TARGET, ownTxt = own === 'owned' ? 'Owned equipment only' : 'All equipment (owned + rented in)';
     var ctl = (showEq ? '<span class="ct3-seg" role="group" aria-label="Equipment scope">' + [['all', 'All equipment'], ['owned', 'Owned only']].map(function (o) { return '<button class="' + (o[0] === own ? 'on' : '') + '" onclick="ct3Pref(\'own\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</span>' : '');
-    var h = head('operational', 'Operational', (fwd ? 'Committed vs projected utilization · next 4 weeks' : 'Utilization by pillar · trailing 4 weeks') + (showEq ? ' · ' + ownTxt : ''), ctl);
+    var h = head('operational', 'Operational', (fwd ? 'Committed vs projected utilization · next 4 weeks' : 'Utilization by pillar · ' + PERIODS[f.period][0]) + (showEq ? ' · ' + ownTxt : ''), ctl);
     if (!fwd) {
-      h += block(0, '02S Utilization Index', 'Trailing 4 weeks', utilBody());
+      h += block(0, '02S Utilization Index', PERIODS[f.period][0], utilBody());
       if (showEq) h += '<section class="ct3-blk"><header><div><h2>Equipment</h2><div class="ct3-q">By asset type · ' + ownTxt.toLowerCase() + '</div></div></header><div class="ct3-two"><div><div class="ct3-ct">Time utilization</div>' +
         U.eq.map(function (a) { return barRow(a.n, '', a.t, tg.Equipment, fp(a.t, 0), a.t >= tg.Equipment ? 'ct3-fg' : 'ct3-fb2'); }).join('') + '</div><div><div class="ct3-ct">Financial utilization</div>' +
         U.eq.map(function (a) { return barRow(a.n, '', a.fi, null, fp(a.fi, 0), 'ct3-fn'); }).join('') + '</div></div></section>';
@@ -20888,7 +20888,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
         U.ps.map(function (a, i) { var c = Math.min(.98, a.u * .86), pr = Math.min(.98, Math.max(c, a.u * .97)); return twoRow(a.n, c, pr, tp, fp(c, 0) + ' → ' + fp(pr, 0)); }).join('') + fwdLegend() +
         warnLine('Based on execution plans, which are a pilot in v1. Staffed hours come from time capture and department assignments.') + '</section>';
     }
-    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · trailing 4 weeks</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
+    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · ' + PERIODS[f.period][0] + '</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
       utilData(f, 'all').eq.map(function (a) { return barRow(a.n, '', a.os, null, fp(a.os, 0) + ' owned', 'ct3-fn'); }).join('') + '</section>';
     return h;
   }
@@ -21105,6 +21105,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     ct3Render();
   }
   function ct3Reset() { CT3.f = copy(DEF_F); CT3.open = null; ct3Render(); }
+  window.CT3Op = function (v) { CT3.opv = v; };
   function ct3Pref(k, v) { CT3[k] = v; ct3Render(); }
   function ct3Drill(name) {
     var d = CT3.view, map = { pillar: 'pillar', pl: 'pl', region: 'region', bu: 'bu', ptype: 'ptype' };
