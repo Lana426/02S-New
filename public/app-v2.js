@@ -20723,7 +20723,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function filterBar() {
     var ap = APPLY[CT3.screen] || [], f = CT3.f, nAct = 0, h = '<div class="ct3-fb"><div class="ct3-fr">';
     var opS = CT3.screen === 'operational';
-    h += '<div class="ct3-seg2" role="group" aria-label="Period">' + Object.keys(PERIODS).map(function (k) { return '<button class="' + (f.period === k && !(opS && CT3.opv === 'fwd') ? 'on' : '') + '" onclick="' + (opS ? 'CT3Op(\'trail\');' : '') + 'ct3Set(\'period\',\'' + k + '\')">' + PERIODS[k][0] + '</button>'; }).join('') + (opS ? '<button class="' + (CT3.opv === 'fwd' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'fwd\')">Next 4 weeks</button>' : '') + '</div>';
+    h += '<div class="ct3-seg2" role="group" aria-label="Period">' + Object.keys(PERIODS).map(function (k) { return '<button class="' + (f.period === k && !(opS && CT3.opv !== 'trail') ? 'on' : '') + '" onclick="' + (opS ? 'CT3Op(\'trail\');' : '') + 'ct3Set(\'period\',\'' + k + '\')">' + PERIODS[k][0] + '</button>'; }).join('') + (opS ? '<button class="' + (CT3.opv === 't4' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'t4\')">Trailing 4 weeks</button><button class="' + (CT3.opv === 'fwd' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'fwd\')">Next 4 weeks</button>' : '') + '</div>';
     h += '<span class="ct3-vr"></span>';
     FLT_ORDER.forEach(function (k) {
       if (k === 'period') return;
@@ -20865,11 +20865,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function fwdLegend() { return '<div class="ct3-lg"><span><i style="background:var(--g900);height:8px"></i>Committed (confirmed orders)</span><span><i style="background:var(--g300);height:8px"></i>Projected (committed + expected)</span><span><i style="background:var(--g900);width:2px;height:10px"></i>Target</span></div>'; }
   function scOperational() {
     var f = CT3.f, own = CT3.own, fwd = CT3.opv === 'fwd', U = utilData(f, own), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
-    var tg = UTIL_TARGET, ownTxt = own === 'owned' ? 'Owned equipment only' : 'All equipment (owned + rented in)';
+    var pLbl = CT3.opv === 't4' ? 'Trailing 4 weeks' : PERIODS[f.period][0], tg = UTIL_TARGET, ownTxt = own === 'owned' ? 'Owned equipment only' : 'All equipment (owned + rented in)';
     var ctl = (showEq ? '<span class="ct3-seg" role="group" aria-label="Equipment scope">' + [['all', 'All equipment'], ['owned', 'Owned only']].map(function (o) { return '<button class="' + (o[0] === own ? 'on' : '') + '" onclick="ct3Pref(\'own\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</span>' : '');
-    var h = head('operational', 'Operational', (fwd ? 'Committed vs projected utilization · next 4 weeks' : 'Utilization by pillar · ' + PERIODS[f.period][0]) + (showEq ? ' · ' + ownTxt : ''), ctl);
+    var h = head('operational', 'Operational', (fwd ? 'Committed vs projected utilization · next 4 weeks' : 'Utilization by pillar · ' + pLbl) + (showEq ? ' · ' + ownTxt : ''), ctl);
     if (!fwd) {
-      h += block(0, '02S Utilization Index', PERIODS[f.period][0], utilBody());
+      h += block(0, '02S Utilization Index', pLbl, utilBody());
       if (showEq) h += '<section class="ct3-blk"><header><div><h2>Equipment</h2><div class="ct3-q">By asset type · ' + ownTxt.toLowerCase() + '</div></div></header><div class="ct3-two"><div><div class="ct3-ct">Time utilization</div>' +
         U.eq.map(function (a) { return barRow(a.n, '', a.t, tg.Equipment, fp(a.t, 0), a.t >= tg.Equipment ? 'ct3-fg' : 'ct3-fb2'); }).join('') + '</div><div><div class="ct3-ct">Financial utilization</div>' +
         U.eq.map(function (a) { return barRow(a.n, '', a.fi, null, fp(a.fi, 0), 'ct3-fn'); }).join('') + '</div></div></section>';
@@ -20888,7 +20888,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
         U.ps.map(function (a, i) { var c = Math.min(.98, a.u * .86), pr = Math.min(.98, Math.max(c, a.u * .97)); return twoRow(a.n, c, pr, tp, fp(c, 0) + ' → ' + fp(pr, 0)); }).join('') + fwdLegend() +
         warnLine('Based on execution plans, which are a pilot in v1. Staffed hours come from time capture and department assignments.') + '</section>';
     }
-    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · ' + PERIODS[f.period][0] + '</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
+    if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · ' + pLbl + '</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
       utilData(f, 'all').eq.map(function (a) { return barRow(a.n, '', a.os, null, fp(a.os, 0) + ' owned', 'ct3-fn'); }).join('') + '</section>';
     return h;
   }
