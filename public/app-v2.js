@@ -20414,7 +20414,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
   var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, cs: '', cst: 'All', cpp: 'All', crg: 'All', cpg: 0, call: false, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -21180,7 +21180,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       var i0 = q === 'base' ? (first < 0 ? -1 : first) : +q - 1, a = i0 < 0 ? null : P[i0], b = P[2], st, mv = '', ta = i0 < 0 ? null : r[6][i0], tb = r[6][2];
       if (a == null && b != null) st = 'New'; else if (a != null && b == null) st = 'Removed'; else if (a == null) return;
       else if (r[7]) st = 'Concluded'; else if (Math.abs(a - b) > 1e-9 || ta !== tb) st = 'Changed'; else st = 'Unchanged';
-      out.push({ id: r[0], proj: r[1], reg: r[2], pl: r[3], base: first < 0 ? 'Next snapshot' : 'Q' + (first + 1) + ' FY26', a: a, b: b, ta: ta, tb: tb, st: st });
+      out.push({ pillar: (PLS.filter(function (x) { return x.n === r[3]; })[0] || {}).pillar || 'Other', id: r[0], proj: r[1], reg: r[2], pl: r[3], base: first < 0 ? 'Next snapshot' : 'Q' + (first + 1) + ' FY26', a: a, b: b, ta: ta, tb: tb, st: st });
     });
     var ord = { New: 0, Changed: 1, Concluded: 2, Removed: 3, Unchanged: 4 }; out.sort(function (x, y) { return ord[x.st] - ord[y.st]; });
     return out;
@@ -21237,14 +21237,49 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var h = '<section class="ct3-blk"><header><div><h2>Execution plans: then vs now</h2><div class="ct3-q">' + (q === 'base' ? 'Each plan compared with the first quarterly snapshot it was in' : 'Compared with the ' + (rec ? 'snapshot taken ' + rec.date : 'snapshot')) + ', against today</div></div><span class="ct3-sp"></span><div class="ct3-ha">' + seg('cq', opts, q) + '</div></header>';
     h += '<div class="ct3-tiles ct3-t4">' + tl('Added', n.New, q === 'base' ? 'not baselined yet' : 'plans not in the snapshot') + tl('Changed', n.Changed, 'plan $ or timing moved') + tl('Concluded or removed', n.Concluded + n.Removed, n.Concluded + ' concluded · ' + n.Removed + ' removed') + tl('Net plan $ change', cmpS(net), 'across the plans below') + '</div>';
     h += '<div class="ct3-ha" style="margin:4px 0 10px"><b style="font-size:13px">Summary</b><span class="ct3-sp"></span>' + seg('cview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.cview) + '</div>' + cmpAgg(rows, CT3.cview);
-    h += '<div style="font-size:13px;font-weight:700;margin:18px 0 8px">Every execution plan</div><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Execution plan</th><th>Product line</th><th>Baseline</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th><th>End date</th><th>Status</th></tr></thead><tbody>' + rows.map(function (r) {
-      var d = (r.b || 0) - (r.a || 0), tm = r.ta == null ? (r.tb || '–') : r.tb == null ? r.ta + ' → –' : r.ta === r.tb ? r.ta : r.ta + ' → ' + r.tb;
-      return '<tr><td><b>' + r.id + '</b><small>' + escH(r.proj) + ' · ' + escH(r.reg) + '</small></td><td>' + escH(r.pl) + '</td><td>' + r.base + '</td><td>' + (r.a == null ? '–' : cmpM(r.a)) + '</td><td>' + (r.b == null ? '–' : cmpM(r.b)) + '</td><td class="' + (Math.abs(d) < 1e-9 ? '' : tone(d)) + '">' + (Math.abs(d) < 1e-9 ? '–' : cmpS(d)) + '</td><td>' + tm + '</td><td><span class="ct3-tag">' + r.st + '</span></td></tr>';
-    }).join('') + '</tbody></table></div>';
     if (rec) h += '<div class="ct3-nt">' + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? 'Settings (methods) are unchanged since this snapshot.' : 'Settings have changed since this snapshot. See History for what changed and why.') + '</div>';
     h += warnLine('Illustrative. Snapshots today store headline metrics only. To compare plans, each quarterly snapshot also needs to store the full EP data as it stood that day (plan $, dates, product line, project, status). An EP’s baseline is the first quarterly snapshot it appears in.');
-    return h + '</section>';
+    return h + '</section>' + cmpListBlock(rows);
   }
+  var CMP_PP = 5;
+  function cmpFiltered(rows) {
+    var q = CT3.cs.trim().toLowerCase();
+    return rows.filter(function (r) {
+      if (CT3.cst !== 'All' && r.st !== CT3.cst) return false;
+      if (CT3.cpp !== 'All' && r.pillar !== CT3.cpp) return false;
+      if (CT3.crg !== 'All' && r.reg !== CT3.crg) return false;
+      return !q || [r.id, r.proj, r.reg, r.pl, r.pillar, r.st].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function cmpListInner(rows) {
+    var f = cmpFiltered(rows), n = f.length, pages = Math.max(1, Math.ceil(n / CMP_PP));
+    if (CT3.cpg >= pages) CT3.cpg = pages - 1;
+    var from = CT3.call ? 0 : CT3.cpg * CMP_PP, to = CT3.call ? n : Math.min(n, from + CMP_PP), vis = f.slice(from, to);
+    var h = '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Execution plan</th><th>Product line</th><th>Baseline</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th><th>End date</th><th>Status</th></tr></thead><tbody>' + (vis.length ? vis.map(function (r) {
+      var d = (r.b || 0) - (r.a || 0), tm = r.ta == null ? (r.tb || '–') : r.tb == null ? r.ta + ' → –' : r.ta === r.tb ? r.ta : r.ta + ' → ' + r.tb;
+      return '<tr><td><b>' + r.id + '</b><small>' + escH(r.proj) + ' · ' + escH(r.reg) + '</small></td><td>' + escH(r.pl) + '</td><td>' + r.base + '</td><td>' + (r.a == null ? '–' : cmpM(r.a)) + '</td><td>' + (r.b == null ? '–' : cmpM(r.b)) + '</td><td class="' + (Math.abs(d) < 1e-9 ? '' : tone(d)) + '">' + (Math.abs(d) < 1e-9 ? '–' : cmpS(d)) + '</td><td>' + tm + '</td><td><span class="ct3-tag">' + r.st + '</span></td></tr>';
+    }).join('') : '<tr><td colspan="8" style="color:var(--g500);padding:18px 12px">No execution plans match these filters.</td></tr>') + '</tbody></table></div>';
+    h += '<div class="ct3-ha" style="margin-top:12px;flex-wrap:wrap"><span class="ct3-q">' + (n > 1 ? 'Showing ' + (from + 1) + '–' + to + ' of ' + n + ' plans' : n + (n === 1 ? ' plan' : ' plans')) + '</span><span class="ct3-sp"></span>';
+    if (!CT3.call && pages > 1) h += '<button class="btn btn-ghost btn-sm"' + (CT3.cpg ? '' : ' disabled') + ' onclick="ct3CmpPg(-1)">← Previous</button><span class="ct3-q">Page ' + (CT3.cpg + 1) + ' of ' + pages + '</span><button class="btn btn-ghost btn-sm"' + (CT3.cpg < pages - 1 ? '' : ' disabled') + ' onclick="ct3CmpPg(1)">Next →</button>';
+    if (n > CMP_PP) h += '<button class="btn btn-ghost btn-sm" onclick="ct3CmpAll()">' + (CT3.call ? 'Show 5 per page' : 'Show all ' + n) + '</button>';
+    return h + '</div>';
+  }
+  function cmpListBlock(rows) {
+    function sel(key, label, vals, cur) { return '<label class="ct3-q" style="display:inline-flex;align-items:center;gap:6px">' + label + '<select class="ct3-sel" onchange="ct3CmpF(\'' + key + '\',this.value)">' + ['All'].concat(vals).map(function (v) { return '<option value="' + escH(v) + '"' + (cur === v ? ' selected' : '') + '>' + escH(v) + '</option>'; }).join('') + '</select></label>'; }
+    var pil = PILLARS.map(function (x) { return x.k; }).filter(function (k) { return rows.some(function (r) { return r.pillar === k; }); });
+    return '<section class="ct3-blk"><header><div><h2>Every execution plan</h2><div class="ct3-q">Search or filter the plans behind the summary above</div></div></header>' +
+      '<div class="ct3-ha" style="flex-wrap:wrap;gap:10px;margin-bottom:12px"><input class="ct3-reason" style="flex:1 1 220px;max-width:340px" type="search" placeholder="Search plan, project, product line" value="' + escH(CT3.cs) + '" oninput="ct3CmpQ(this.value)">' +
+      sel('cst', 'Status', ['New', 'Changed', 'Concluded', 'Removed', 'Unchanged'], CT3.cst) + sel('cpp', 'Pillar', pil, CT3.cpp) + sel('crg', 'Region', REG.map(function (x) { return x.k; }), CT3.crg) +
+      '<button class="ct3-clr" onclick="ct3CmpF(\'reset\')">Clear</button></div><div id="ct3-cmpl">' + cmpListInner(rows) + '</div></section>';
+  }
+  function cmpListRefresh() { var e = $e('ct3-cmpl'); if (e) e.innerHTML = cmpListInner(cmpRows(CT3.cq)); }
+  window.ct3CmpQ = function (v) { CT3.cs = v; CT3.cpg = 0; cmpListRefresh(); };
+  window.ct3CmpPg = function (d) { CT3.cpg = Math.max(0, CT3.cpg + d); cmpListRefresh(); };
+  window.ct3CmpAll = function () { CT3.call = !CT3.call; CT3.cpg = 0; cmpListRefresh(); };
+  window.ct3CmpF = function (k, v) {
+    if (k === 'reset') { CT3.cs = ''; CT3.cst = CT3.cpp = CT3.crg = 'All'; CT3.cpg = 0; ct3Render(); return; }
+    CT3[k] = v; CT3.cpg = 0; cmpListRefresh();
+  };
   function scSettings() {
     var d = CT3.draft || (CT3.draft = cfgCopy(CT3.cfg)), dirty = !cfgSame(d, CT3.cfg), last = CT3.log[0];
     var h = '<div class="phead"><div><h1>Settings</h1><div class="meta"><span class="chip">Admin only</span></div></div></div>';
