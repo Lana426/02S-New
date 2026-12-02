@@ -20976,7 +20976,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       });
       h += row(sumRows(all), '<b>Total 02S</b>', 'ct3-tot');
     }
-    return h + '</tbody></table></div>' + (pj ? warnLine('Projects are illustrative. VDC14, Hercules Solar + BESS and Barry Rose WRF come from Command Center; the rest are made up. The region-to-project link depends on the opportunity-to-job link, which is still being backfilled.') : '') + '</section>';
+    return h + '</tbody></table></div>' + (pj ? warnLine('Projects are illustrative.') : '') + '</section>';
   }
   window.ct3DemExp = function (k) { CT3.dexp[k] = !CT3.dexp[k]; ct3Render(); };
   window.ct3HistExp = function (k) { CT3.hexp[k] = !CT3.hexp[k]; ct3Render(); };
