@@ -20414,7 +20414,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
   var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', hper: 'y', hview: 'pillar', dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var CT3 = { screen: 'overview', hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -20633,25 +20633,34 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var tied = T.opp ? T.tied / T.opp : 0, ep = T.tied ? T.ep / T.tied : 0, eps = Math.round(5 * sh), soldEp = P.sold * ep;
     return { opps: T.cnt, oppUsd: T.opp, tiedUsd: T.tied, epUsd: T.ep, soldUsd: T.sold, tied: tied, tiedCnt: T.tc, eps: eps, epc: T.ec, ep: ep, conv: T.opp ? T.ep / T.opp : 0, soldEp: soldEp, gap: soldEp * .14, rows: R, tot: T };
   }
-  var HP = { q: ['Last quarter', .15], y: ['Last 12 months', .85], all: ['All closed', 1] };
+  var HP = { q: ['Last quarter', 2], y: ['Last 12 months', 11], all: ['All closed', 99] };
   function medOf(a) { var b = a.slice().sort(function (x, y) { return x - y; }), m = b.length >> 1; return b.length ? (b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2) : 0; }
-  function histCore(f, per, view) {
-    var save = CT3.f; CT3.f = f; var groups = [], pf = HP[per][1], out = [];
-    try {
-      if (view === 'pillar') PILLARS.forEach(function (p) { if (f.pillar === 'All' || f.pillar === p.k) groups.push({ n: p.k, o: baseO({ pillar: p.k }) }); });
-      else if (view === 'pl') PLS.forEach(function (p) { if ((f.pillar === 'All' || f.pillar === p.pillar) && (f.pl === 'All' || f.pl === p.n)) groups.push({ n: p.n, sub: p.pillar, o: baseO({ pillar: p.pillar, pl: p.n }) }); });
-      else if (view === 'proj') REG.forEach(function (g) { if (f.region !== 'All' && f.region !== g.k) return; PROJ[g.k].forEach(function (x) { groups.push({ n: x[0], sub: g.k, w: x[1], o: baseO({ region: g.k }) }); }); });
-      else REG.forEach(function (g) { groups.push({ n: g.k, o: baseO({ region: g.k }) }); });
-      groups.forEach(function (g) {
-        var fy = aopFy(g.o) * (g.w || 1), r1 = Math.sin(hsh(g.n) + 7), r2 = Math.sin(hsh(g.n) * 1.7 + 2), fin = fy * .12 * pf, eE = .06 + .055 * r1 - (per === 'q' ? .015 : 0), pE = .035 + .05 * r2;
-        var n = Math.max(1, Math.round(fy / 481 * 46 * pf * (view === 'pl' ? 3 : 1) * (view === 'region' ? 1.7 : 1)));
-        out.push({ n: g.n, sub: g.sub, eps: n, run: Math.round(n * .3), est: fin * (1 + eE), fin: fin, billed: fin / (1 + pE), eErr: eE, pErr: pE, lim: n < 8 });
-      });
-    } finally { CT3.f = save; }
-    var tot = { eps: 0, run: 0, est: 0, fin: 0, billed: 0 }; out.forEach(function (r) { tot.eps += r.eps; tot.run += r.run; tot.est += r.est; tot.fin += r.fin; tot.billed += r.billed; });
-    tot.eErr = medOf(out.map(function (r) { return r.eErr; })); tot.pErr = medOf(out.map(function (r) { return r.pErr; })); tot.lim = tot.eps < 8;
-    return { rows: out, tot: tot };
+  var HEP_PL = [['EMP', 6], ['Fuel', 3], ['CCEP', 3], ['Fleet & Personnel Assets', 5], ['Mechanical', 4], ['Electrical', 4], ['Steel', 2], ['Concrete', 2], ['Mapping', 1], ['Geospatial', 1], ['Visualization', 1], ['Building Automation Systems', 1], ['Site Services', 3], ['Small Tools & Consumables', 2]];
+  var HMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], H_NOW = 9;
+  var HEPS = null;
+  function histAll() {
+    if (HEPS) return HEPS;
+    var seed = 7, rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }, projs = [], recs = [], n = 0;
+    REG.forEach(function (g) { PROJ[g.k].forEach(function (x) { projs.push({ n: x[0], region: g.k }); }); });
+    HEP_PL.forEach(function (x) {
+      var pl = PLS.filter(function (q) { return q.n === x[0]; })[0];
+      for (var c = 0; c < x[1]; c++) {
+        var pj = projs[Math.floor(rnd() * projs.length)], ago = Math.floor(Math.pow(rnd(), 1.5) * 18), fin = (.45 + rnd() * 2.1) * (1 + pl.aop / 90), eE = .06 + .05 * Math.sin(hsh(pl.n) + 7) + (rnd() - .5) * .08, pE = .03 + .04 * Math.sin(hsh(pl.n) * 1.7 + 2) + (rnd() - .5) * .06, mi = ((H_NOW - ago) % 12 + 12) % 12;
+        recs.push({ pillar: pl.pillar, pl: pl.n, proj: pj.n, region: pj.region, ago: ago, closed: HMON[mi] + ' ' + (H_NOW - ago >= 0 ? 2026 : 2025), run: rnd() < .3, est: fin * (1 + eE), fin: fin, billed: fin / (1 + pE), eErr: eE, pErr: pE });
+      }
+    });
+    recs.sort(function (a, b) { return a.ago - b.ago; }); recs.forEach(function (r, i) { r.id = 'EP-' + (2140 - i * 3); });
+    return (HEPS = recs);
   }
+  function histRecs(f, per) {
+    var lim = HP[per][1];
+    return histAll().filter(function (r) { return r.ago <= lim && (f.pillar === 'All' || f.pillar === r.pillar) && (f.pl === 'All' || f.pl === r.pl) && (f.region === 'All' || f.region === r.region); });
+  }
+  function hAgg(rs) {
+    var t = { eps: rs.length, run: 0, est: 0, fin: 0, billed: 0 }; rs.forEach(function (r) { t.run += r.run ? 1 : 0; t.est += r.est; t.fin += r.fin; t.billed += r.billed; });
+    t.eErr = medOf(rs.map(function (r) { return r.eErr; })); t.pErr = medOf(rs.map(function (r) { return r.pErr; })); t.lim = t.eps < 5; return t;
+  }
+  function histCore(f, per) { var rs = histRecs(f, per); return { recs: rs, tot: hAgg(rs) }; }
   function indexOf(f, own) {
     var U = utilData(f, own), parts = [];
     if (f.pillar === 'All' || f.pillar === 'Equipment') parts.push(U.eqT / UTIL_TARGET.Equipment * 100);
@@ -20670,7 +20679,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       else if (id === 'K1' || id === 'K2') { S = ct3Sum(baseO()); v = id === 'K1' ? S.rev - S.op : S.op; }
       else if (id === 'K3' || id === 'K4') { O = ct3Out(baseO()); var fp4 = O.gmOut - O.ga; v = id === 'K4' ? fp4 : O.out - fp4; }
       else if (id === 'T1' || id === 'T2' || id === 'T3' || id === 'T4') { var T = tieData(f); v = id === 'T1' ? T.tied : id === 'T2' ? T.ep : id === 'T4' ? T.conv : T.gap; }
-      else if (id === 'T5' || id === 'T6') { var HD = histCore(f, CT3.hper, 'pillar'); v = id === 'T5' ? HD.tot.eErr : HD.tot.pErr; }
+      else if (id === 'T5' || id === 'T6') { var HD = histCore(f, CT3.hper); v = id === 'T5' ? HD.tot.eErr : HD.tot.pErr; }
       else if (id === 'O1') v = utilData(f).eqT;
       else if (id === 'O2') v = utilData(f).eqF;
       else if (id === 'O3') v = utilData(f).psU;
@@ -20970,17 +20979,32 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return h + '</tbody></table></div>' + (pj ? warnLine('Projects are illustrative. VDC14, Hercules Solar + BESS and Barry Rose WRF come from Command Center; the rest are made up. The region-to-project link depends on the opportunity-to-job link, which is still being backfilled.') : '') + '</section>';
   }
   window.ct3DemExp = function (k) { CT3.dexp[k] = !CT3.dexp[k]; ct3Render(); };
+  window.ct3HistExp = function (k) { CT3.hexp[k] = !CT3.hexp[k]; ct3Render(); };
   function histBlock(f) {
-    var H = histCore(f, CT3.hper, CT3.hview), t = H.tot, bias = function (v) { return (v >= 0 ? 'over' : 'under') + ' by ' + Math.abs(v * 100).toFixed(1) + '%'; };
+    var H = histCore(f, CT3.hper), t = H.tot, sg = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%'; }, byP = CT3.hview === 'pl', lw = t.lim ? 'Based on ' + t.eps + ' concluded plans · limited data' : '';
     var h = '<section class="ct3-blk"><header><div><h2>Historical accuracy</h2><div class="ct3-q">Closed projects and concluded EPs that trace back to an opportunity</div></div><span class="ct3-sp"></span>' + seg('hper', [['q', 'Last quarter'], ['y', 'Last 12 months'], ['all', 'All']], CT3.hper) + '</header>';
-    h += '<div class="ct3-tiles ct3-t2">' + tile('T5', fp(Math.abs(t.eErr), 1), 'median error · estimates run ' + bias(t.eErr), '', t.lim ? 'Based on ' + t.eps + ' concluded plans · limited data' : '') + tile('T6', fp(Math.abs(t.pErr), 1), 'median error · plans run ' + bias(t.pErr), '', t.lim ? 'Based on ' + t.eps + ' concluded plans · limited data' : '') + '</div>';
-    h += '<div class="ct3-ct">Cut by<span class="ct3-sp"></span>' + seg('hview', [['pillar', 'Pillar'], ['pl', 'Product line'], ['region', 'Region'], ['proj', 'Project']], CT3.hview) + '</div>';
-    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (CT3.hview === 'pl' ? 'Product line' : CT3.hview === 'region' ? 'Region' : CT3.hview === 'proj' ? 'Project' : 'Pillar') + '</th><th>Concluded EPs</th><th>Opportunity estimate</th><th>Final EP</th><th>Estimate error</th><th>Final billed</th><th>Plan error</th></tr></thead><tbody>';
-    H.rows.forEach(function (r) {
-      h += '<tr><td><b>' + escH(r.n) + '</b>' + (r.sub ? '<small>' + escH(r.sub) + '</small>' : '') + '</td><td>' + r.eps + (r.lim ? ' <span class="ct3-tag ct3-lim">limited</span>' : '') + '<small>' + r.run + ' on projects still running</small></td><td>' + fm(r.est) + '</td><td>' + fm(r.fin) + '</td><td>' + (r.eErr >= 0 ? '+' : '−') + Math.abs(r.eErr * 100).toFixed(1) + '%<small>' + bias(r.eErr) + '</small></td><td>' + fm(r.billed) + '</td><td>' + (r.pErr >= 0 ? '+' : '−') + Math.abs(r.pErr * 100).toFixed(1) + '%<small>' + bias(r.pErr) + '</small></td></tr>';
+    h += '<div class="ct3-tiles ct3-t2">' + tile('T5', sg(t.eErr), 'median error · ' + t.eps + ' concluded plans', '', lw) + tile('T6', sg(t.pErr), 'median error · ' + t.eps + ' concluded plans', '', lw) + '</div>';
+    h += '<div class="ct3-ct">Cut by<span class="ct3-sp"></span>' + seg('hview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.hview) + '</div>';
+    function row(rs, lbl, cls, extra) {
+      var a = hAgg(rs);
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + a.eps + (a.lim ? ' <span class="ct3-tag ct3-lim">limited</span>' : '') + '<small>' + a.run + ' on projects still running</small></td><td>' + fm(a.est) + '</td><td>' + fm(a.fin) + '</td><td>' + (a.eps ? sg(a.eErr) : '–') + '</td><td>' + fm(a.billed) + '</td><td>' + (a.eps ? sg(a.pErr) : '–') + '</td></tr>';
+    }
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (byP ? 'Pillar / product line' : 'Region / project') + '</th><th>Concluded EPs</th><th>Opportunity estimate</th><th>Final EP</th><th>Estimate error</th><th>Final billed</th><th>Plan error</th></tr></thead><tbody>';
+    var groups = byP ? PILLARS.map(function (p) { return { k: p.k, kids: p.pls.map(function (x) { return x[0]; }), key: 'pillar', kk: 'pl' }; }) : REG.map(function (g) { return { k: g.k, kids: PROJ[g.k].map(function (x) { return x[0]; }), key: 'region', kk: 'proj' }; });
+    groups.forEach(function (g) {
+      var rs = H.recs.filter(function (r) { return r[g.key] === g.k; }); if (!rs.length) return;
+      var open = CT3.hexp[g.k] || (byP ? f.pillar !== 'All' || f.pl !== 'All' : f.region !== 'All');
+      h += row(rs, '<b>' + (open ? '▾ ' : '▸ ') + escH(g.k) + '</b>', 'ct3-dr', ' onclick="ct3HistExp(\'' + jsq(g.k) + '\')"');
+      if (open) g.kids.forEach(function (kn) { var kr = rs.filter(function (r) { return r[g.kk] === kn; }); if (kr.length) h += row(kr, '<span class="ct3-ind">' + escH(kn) + '</span>', 'ct3-sub'); });
     });
-    h += '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + t.eps + '<small>' + t.run + ' on projects still running</small></td><td>' + fm(t.est) + '</td><td>' + fm(t.fin) + '</td><td>' + (t.eErr >= 0 ? '+' : '−') + Math.abs(t.eErr * 100).toFixed(1) + '%<small>median</small></td><td>' + fm(t.billed) + '</td><td>' + (t.pErr >= 0 ? '+' : '−') + Math.abs(t.pErr * 100).toFixed(1) + '%<small>median</small></td></tr></tbody></table></div>';
-    return h + warnLine('EPs only went live as a pilot on Oct 29. Earlier history comes from margin plans and is mapped to opportunities where a link exists. We do not know which RSI filled out which plan, so region is the closest cut. “Concluded” can include a product line whose EP is finished while the project is still running.') + '</section>';
+    h += row(H.recs, '<b>Total 02S</b>', 'ct3-tot') + '</tbody></table></div>';
+    h += '<div class="ct3-ct" style="margin-top:12px">Closed EPs<span class="ct3-sp"></span><button class="btn btn-ghost btn-sm" onclick="ct3Pref(\'hlist\',' + (!CT3.hlist) + ')">' + (CT3.hlist ? 'Hide' : 'Show') + ' the ' + H.recs.length + ' concluded EPs</button></div>';
+    if (CT3.hlist) {
+      h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>EP</th><th>Project</th><th>Pillar / product line</th><th>Closed</th><th>Project</th><th>Opportunity estimate</th><th>Final EP</th><th>Final billed</th><th>Estimate error</th><th>Plan error</th></tr></thead><tbody>' +
+        H.recs.map(function (r) { return '<tr><td><b>' + r.id + '</b></td><td>' + escH(r.proj) + '<small>' + escH(r.region) + '</small></td><td>' + escH(r.pl) + '<small>' + escH(r.pillar) + '</small></td><td>' + r.closed + '</td><td>' + (r.run ? 'Still running' : 'Closed') + '</td><td>' + fm(r.est) + '</td><td>' + fm(r.fin) + '</td><td>' + fm(r.billed) + '</td><td>' + sg(r.eErr) + '</td><td>' + sg(r.pErr) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      if (!H.recs.length) h += '<div class="ct3-q">No concluded EPs match the current filters and period.</div>';
+    }
+    return h + warnLine('The list follows the page filters (pillar, product line, region) and the period above. EPs only went live as a pilot on Oct 29. Earlier history comes from margin plans and is mapped to opportunities where a link exists. We do not know which RSI filled out which plan, so region and project are the closest cuts. “Concluded” can include a product line whose EP is finished while the project is still running.') + '</section>';
   }
   function twoRow(label, c, p, tg, valTxt) {
     var k = 1.4;
