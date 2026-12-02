@@ -21004,7 +21004,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
         H.recs.map(function (r) { return '<tr><td><b>' + r.id + '</b></td><td>' + escH(r.proj) + '<small>' + escH(r.region) + '</small></td><td>' + escH(r.pl) + '<small>' + escH(r.pillar) + '</small></td><td>' + r.closed + '</td><td>' + (r.run ? 'Still running' : 'Closed') + '</td><td>' + fm(r.est) + '</td><td>' + fm(r.fin) + '</td><td>' + fm(r.billed) + '</td><td>' + sg(r.eErr) + '</td><td>' + sg(r.pErr) + '</td></tr>'; }).join('') + '</tbody></table></div>';
       if (!H.recs.length) h += '<div class="ct3-q">No concluded EPs match the current filters and period.</div>';
     }
-    return h + warnLine('The list follows the page filters (pillar, product line, region) and the period above. EPs only went live as a pilot on Oct 29. Earlier history comes from margin plans and is mapped to opportunities where a link exists. We do not know which RSI filled out which plan, so region and project are the closest cuts. “Concluded” can include a product line whose EP is finished while the project is still running.') + '</section>';
+    return h + warnLine('The list follows the page filters (pillar, product line, region) and the period above. EPs only went live as a pilot on Oct 29. Earlier history comes from margin plans and is mapped to opportunities where a link exists. “Concluded” can include a product line whose EP is finished while the project is still running.') + '</section>';
   }
   function twoRow(label, c, p, tg, valTxt) {
     var k = 1.4;
