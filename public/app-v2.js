@@ -20414,7 +20414,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
   var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -21149,12 +21149,55 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       });
       return r;
     });
-    return '<section class="ct3-blk"><header><div><h2>By pillar and product line <button class="ct3-dq ct3-dqs" title="Data behind this" aria-label="Data behind this" onclick="ct3Data(\'set:all\')">?</button></h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    return '<section class="ct3-blk"><header><div><h2>By pillar and product line <button class="ct3-dq ct3-dqs" title="Data behind this" aria-label="Data behind this" onclick="ct3Data(\'set:all\')">?</button></h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
+  }
+  var CMP_EPS = [
+    ['EP-03', 'VDC14', 'Southwest', 'EMP', [3.8, 4.2, 4.9], ['Feb', 'Feb', 'Feb'], ['Sep', 'Oct', 'Dec'], 0],
+    ['EP-05', 'VDC14', 'Southwest', 'Fuel', [null, 1.6, 1.6], [null, 'Mar', 'Mar'], [null, 'Dec', 'Dec'], 0],
+    ['EP-04', 'Lakeshore Tower', 'Central', 'Concrete', [1.4, 1.4, 1.4], ['Apr', 'Apr', 'Apr'], ['Oct', 'Oct', 'Oct'], 0],
+    ['EP-06', 'Mesa Data Hall 3', 'Southwest', 'Steel', [2.0, 2.0, 2.1], ['Jan', 'Jan', 'Jan'], ['Aug', 'Aug', 'Aug'], 1],
+    ['EP-02', 'Summit Fab Cleanroom', 'National Programs', 'Mechanical', [2.6, 2.6, null], ['Mar', 'Mar', null], ['Sep', 'Sep', null], 0],
+    ['EP-08', 'Barry Rose WRF', 'Southern', 'Mechanical', [2.9, 3.1, 3.1], ['Apr', 'Apr', 'Apr'], ['Nov', 'Nov', 'Nov'], 0],
+    ['EP-09', 'Barry Rose WRF', 'Southern', 'Electrical', [null, 2.2, 1.7], [null, 'May', 'May'], [null, 'Dec', 'Oct'], 0],
+    ['EP-10', 'Gulf Coast Petrochem Expansion', 'Southern', 'Site Services', [null, 1.1, 1.3], [null, 'Jun', 'Jun'], [null, 'Dec', 'Dec'], 0],
+    ['EP-11', 'Hercules Solar + BESS', 'Northern', 'CCEP', [null, null, 2.4], [null, null, 'Nov'], [null, null, 'Jun'], 0],
+    ['EP-12', 'Hercules Solar + BESS', 'Northern', 'Fleet & Personnel Assets', [null, null, 1.2], [null, null, 'Nov'], [null, null, 'Jun'], 0],
+    ['EP-13', 'Orion Hyperscale Campus', 'National Programs', 'EMP', [null, null, 3.3], [null, null, 'Dec'], [null, null, 'Sep'], 0]];
+  function cmpRows(q) {
+    var out = [];
+    CMP_EPS.forEach(function (r) {
+      var P = r[4], first = -1; P.forEach(function (v, i) { if (i < 2 && first < 0 && v != null) first = i; });
+      var i0 = q === 'base' ? (first < 0 ? -1 : first) : +q - 1, a = i0 < 0 ? null : P[i0], b = P[2], st, mv = '', ta = i0 < 0 ? null : r[6][i0], tb = r[6][2];
+      if (a == null && b != null) st = 'New'; else if (a != null && b == null) st = 'Removed'; else if (a == null) return;
+      else if (r[7]) st = 'Concluded'; else if (Math.abs(a - b) > 1e-9 || ta !== tb) st = 'Changed'; else st = 'Unchanged';
+      out.push({ id: r[0], proj: r[1], reg: r[2], pl: r[3], base: first < 0 ? 'Next snapshot' : 'Q' + (first + 1) + ' FY26', a: a, b: b, ta: ta, tb: tb, st: st });
+    });
+    var ord = { New: 0, Changed: 1, Concluded: 2, Removed: 3, Unchanged: 4 }; out.sort(function (x, y) { return ord[x.st] - ord[y.st]; });
+    return out;
+  }
+  function cmpView() {
+    var opts = [['base', 'Each EP’s baseline']], taken = [];
+    [2, 1].forEach(function (q) { var rec = snapRec('tab:financial', q); if (rec) opts.push([String(q), 'Q' + q + ' FY26 snapshot'] ); });
+    var q = CT3.cq, rows = cmpRows(q), n = { New: 0, Changed: 0, Concluded: 0, Removed: 0, Unchanged: 0 }, net = 0;
+    rows.forEach(function (r) { n[r.st]++; net += (r.b || 0) - (r.a || 0); });
+    var rec = q === 'base' ? null : snapRec('tab:financial', +q);
+    var tl = function (l, v, sb) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts">' + sb + '</div></div>'; };
+    var h = '<section class="ct3-blk"><header><div><h2>Execution plans: then vs now</h2><div class="ct3-q">' + (q === 'base' ? 'Each plan compared with the first quarterly snapshot it was in' : 'Compared with the ' + (rec ? 'snapshot taken ' + rec.date : 'snapshot')) + ', against today</div></div><span class="ct3-sp"></span><div class="ct3-ha">' + seg('cq', opts, q) + '</div></header>';
+    h += '<div class="ct3-tiles ct3-t4">' + tl('Added', n.New, q === 'base' ? 'not baselined yet' : 'plans not in the snapshot') + tl('Changed', n.Changed, 'plan $ or timing moved') + tl('Concluded or removed', n.Concluded + n.Removed, n.Concluded + ' concluded · ' + n.Removed + ' removed') + tl('Net plan $ change', fsm(net), 'across the plans below') + '</div>';
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Execution plan</th><th>Product line</th><th>Baseline</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th><th>End date</th><th>Status</th></tr></thead><tbody>' + rows.map(function (r) {
+      var d = (r.b || 0) - (r.a || 0), tm = r.ta == null ? (r.tb || '–') : r.tb == null ? r.ta + ' → –' : r.ta === r.tb ? r.ta : r.ta + ' → ' + r.tb;
+      return '<tr><td><b>' + r.id + '</b><small>' + escH(r.proj) + ' · ' + escH(r.reg) + '</small></td><td>' + escH(r.pl) + '</td><td>' + r.base + '</td><td>' + (r.a == null ? '–' : fm(r.a)) + '</td><td>' + (r.b == null ? '–' : fm(r.b)) + '</td><td class="' + (Math.abs(d) < 1e-9 ? '' : tone(d)) + '">' + (Math.abs(d) < 1e-9 ? '–' : fsm(d)) + '</td><td>' + tm + '</td><td><span class="ct3-tag">' + r.st + '</span></td></tr>';
+    }).join('') + '</tbody></table></div>';
+    if (rec) h += '<div class="ct3-nt">' + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? 'Settings (methods) are unchanged since this snapshot.' : 'Settings have changed since this snapshot. See History for what changed and why.') + '</div>';
+    h += warnLine('Illustrative. Snapshots today store headline metrics only. To compare plans, each quarterly snapshot also needs to store the full EP data as it stood that day (plan $, dates, product line, project, status). An EP’s baseline is the first quarterly snapshot it appears in.') + warnLine('Snapshots are quarterly for now. A monthly or on-demand snapshot is a later option.');
+    return h + '</section>';
   }
   function scSettings() {
     var d = CT3.draft || (CT3.draft = cfgCopy(CT3.cfg)), dirty = !cfgSame(d, CT3.cfg), last = CT3.log[0];
     var h = '<div class="phead"><div><h1>Settings</h1><div class="meta"><span class="chip">Admin only</span></div></div></div>';
+    h += '<div class="ct3-stt">' + [['cfg', 'Configuration'], ['cmp', 'Compare view']].map(function (t) { return '<button class="' + (CT3.stab === t[0] ? 'on' : '') + '" onclick="ct3Pref(\'stab\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (CT3.stab === 'cmp') return h + '<p class="ct3-sd">See how execution plans have changed since a past snapshot. Pick a quarterly snapshot, or compare each plan with its own baseline.</p>' + cmpView();
     h += '<p class="ct3-sd">How every Control Tower number is built, set by pillar and product line. Changes apply to everyone who opens the Control Tower.</p>';
     h += '<div class="ct3-sv"><span class="ct3-dot' + (dirty ? ' dirty' : '') + '"></span><div class="ct3-svt">' + (dirty ? '<b>Unsaved changes.</b> You will be asked why you made each one.' : '<b>Saved for everyone.</b> Version ' + last.v + ', saved by ' + last.who + ' on ' + last.d + '.') + '</div><span class="ct3-sp"></span>' +
       (dirty ? '<button class="btn btn-ghost btn-sm" onclick="ct3SetDiscard()">Discard</button><button class="btn btn-dark btn-sm" onclick="ct3SetSave()">Save for everyone</button>' : '<button class="btn btn-ghost btn-sm" onclick="ct3Hist()">History</button>') + '</div>';
