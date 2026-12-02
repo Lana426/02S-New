@@ -20414,7 +20414,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
   var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -21176,6 +21176,36 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var ord = { New: 0, Changed: 1, Concluded: 2, Removed: 3, Unchanged: 4 }; out.sort(function (x, y) { return ord[x.st] - ord[y.st]; });
     return out;
   }
+  window.ct3CmpExp = function (k) { CT3.cexp[k] = !CT3.cexp[k]; ct3Render(); };
+  function cmpAgg(rows, view) {
+    function sum(list) {
+      var o = { n: list.length, New: 0, Changed: 0, Out: 0, a: 0, b: 0 };
+      list.forEach(function (r) { if (r.st === 'New') o.New++; else if (r.st === 'Changed') o.Changed++; else if (r.st === 'Concluded' || r.st === 'Removed') o.Out++; o.a += r.a || 0; o.b += r.b || 0; });
+      return o;
+    }
+    function cells(o) {
+      var d = o.b - o.a;
+      return '<td>' + (o.New || '–') + '</td><td>' + (o.Changed || '–') + '</td><td>' + (o.Out || '–') + '</td><td>' + (o.a ? fm(o.a) : '–') + '</td><td>' + (o.b ? fm(o.b) : '–') + '</td><td class="' + (Math.abs(d) < 1e-9 ? '' : tone(d)) + '">' + (Math.abs(d) < 1e-9 ? '–' : fsm(d)) + '</td>';
+    }
+    function lab(k, name, o, lvl) {
+      var open = !!CT3.cexp[k];
+      return '<td>' + (lvl ? '' : '<button class="ct3-ex" onclick="ct3CmpExp(\'' + escH(jsq(k)) + '\')">' + (open ? '▾' : '▸') + '</button>') + (lvl ? escH(name) : '<b>' + escH(name) + '</b>') + '<small>' + o.n + (o.n === 1 ? ' plan' : ' plans') + '</small></td>';
+    }
+    var pj = view === 'proj', l1 = pj ? 'reg' : 'pillar', l2 = pj ? 'proj' : 'pl', order = [], g = {};
+    rows.forEach(function (r) {
+      var pp = r.pillar = (PLS.filter(function (x) { return x.n === r.pl; })[0] || {}).pillar || 'Other', k = pj ? r.reg : pp;
+      if (!g[k]) { g[k] = []; order.push(k); } g[k].push(r);
+    });
+    var tb = '';
+    order.forEach(function (k) {
+      var list = g[k], o = sum(list), open = !!CT3.cexp[k];
+      tb += '<tr class="ct3-pr">' + lab(k, k, o, 0) + cells(o) + '</tr>';
+      if (open) { var sub = {}, so = []; list.forEach(function (r) { var q = r[l2]; if (!sub[q]) { sub[q] = []; so.push(q); } sub[q].push(r); }); so.forEach(function (q) { var oo = sum(sub[q]); tb += '<tr class="ct3-pl">' + lab(k + '|' + q, q, oo, 1) + cells(oo) + '</tr>'; }); }
+    });
+    var tt = sum(rows);
+    tb += '<tr class="ct3-tot"><td><b>Total 02S</b><small>' + tt.n + ' plans</small></td>' + cells(tt) + '</tr>';
+    return '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (pj ? 'Region / project' : 'Pillar / product line') + '</th><th>Added</th><th>Changed</th><th>Concluded or removed</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th></tr></thead><tbody>' + tb + '</tbody></table></div>';
+  }
   function cmpView() {
     var opts = [['base', 'Each EP’s baseline']], taken = [];
     [2, 1].forEach(function (q) { var rec = snapRec('tab:financial', q); if (rec) opts.push([String(q), 'Q' + q + ' FY26 snapshot'] ); });
@@ -21185,12 +21215,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var tl = function (l, v, sb) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts">' + sb + '</div></div>'; };
     var h = '<section class="ct3-blk"><header><div><h2>Execution plans: then vs now</h2><div class="ct3-q">' + (q === 'base' ? 'Each plan compared with the first quarterly snapshot it was in' : 'Compared with the ' + (rec ? 'snapshot taken ' + rec.date : 'snapshot')) + ', against today</div></div><span class="ct3-sp"></span><div class="ct3-ha">' + seg('cq', opts, q) + '</div></header>';
     h += '<div class="ct3-tiles ct3-t4">' + tl('Added', n.New, q === 'base' ? 'not baselined yet' : 'plans not in the snapshot') + tl('Changed', n.Changed, 'plan $ or timing moved') + tl('Concluded or removed', n.Concluded + n.Removed, n.Concluded + ' concluded · ' + n.Removed + ' removed') + tl('Net plan $ change', fsm(net), 'across the plans below') + '</div>';
-    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Execution plan</th><th>Product line</th><th>Baseline</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th><th>End date</th><th>Status</th></tr></thead><tbody>' + rows.map(function (r) {
+    h += '<div class="ct3-ha" style="margin:4px 0 10px"><b style="font-size:13px">Summary</b><span class="ct3-sp"></span>' + seg('cview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.cview) + '</div>' + cmpAgg(rows, CT3.cview);
+    h += '<div style="font-size:13px;font-weight:700;margin:18px 0 8px">Every execution plan</div><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Execution plan</th><th>Product line</th><th>Baseline</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th><th>End date</th><th>Status</th></tr></thead><tbody>' + rows.map(function (r) {
       var d = (r.b || 0) - (r.a || 0), tm = r.ta == null ? (r.tb || '–') : r.tb == null ? r.ta + ' → –' : r.ta === r.tb ? r.ta : r.ta + ' → ' + r.tb;
       return '<tr><td><b>' + r.id + '</b><small>' + escH(r.proj) + ' · ' + escH(r.reg) + '</small></td><td>' + escH(r.pl) + '</td><td>' + r.base + '</td><td>' + (r.a == null ? '–' : fm(r.a)) + '</td><td>' + (r.b == null ? '–' : fm(r.b)) + '</td><td class="' + (Math.abs(d) < 1e-9 ? '' : tone(d)) + '">' + (Math.abs(d) < 1e-9 ? '–' : fsm(d)) + '</td><td>' + tm + '</td><td><span class="ct3-tag">' + r.st + '</span></td></tr>';
     }).join('') + '</tbody></table></div>';
     if (rec) h += '<div class="ct3-nt">' + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? 'Settings (methods) are unchanged since this snapshot.' : 'Settings have changed since this snapshot. See History for what changed and why.') + '</div>';
-    h += warnLine('Illustrative. Snapshots today store headline metrics only. To compare plans, each quarterly snapshot also needs to store the full EP data as it stood that day (plan $, dates, product line, project, status). An EP’s baseline is the first quarterly snapshot it appears in.') + warnLine('Snapshots are quarterly for now. A monthly or on-demand snapshot is a later option.');
+    h += warnLine('Illustrative. Snapshots today store headline metrics only. To compare plans, each quarterly snapshot also needs to store the full EP data as it stood that day (plan $, dates, product line, project, status). An EP’s baseline is the first quarterly snapshot it appears in.');
     return h + '</section>';
   }
   function scSettings() {
