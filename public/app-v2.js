@@ -20395,9 +20395,12 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     K2: { n: 'Profit to date', k: 'm', plain: 'Operating profit after overhead so far this year.', formula: 'Gross margin − allocated G&A, using the overhead method set for each line in Settings.', cut: 'Pillar × product line × region × business unit' },
     K3: { n: 'Full-year cost outlook', k: 'm', plain: 'Where cost ends the year, given each line’s forecast and cost-to-complete method.', formula: 'Full-year revenue outlook − full-year profit outlook.', cut: 'Pillar × product line × region × business unit' },
     K4: { n: 'Full-year profit outlook', k: 'm', plain: 'Where operating profit ends the year, given each line’s forecast and overhead setting.', formula: 'Full-year gross margin outlook − allocated G&A, using the overhead method set for each line in Settings.', cut: 'Pillar × product line × region × business unit' },
-    T1: { n: 'Opportunities tied to CMiC jobs', k: 'p', plain: 'Share of opportunities matched to their CMiC job.', formula: 'Opportunities with a CMiC job ÷ all opportunities.', cut: 'Pillar × region' },
-    T2: { n: 'Opportunities with an execution plan', k: 'p', plain: 'Share of tied opportunities that have an execution plan.', formula: 'Opportunities with an execution plan ÷ opportunities tied to a CMiC job.', cut: 'Pillar × product line' },
+    T1: { n: 'Opportunity $ tied to CMiC jobs', k: 'p', plain: 'Share of opportunity dollars matched to their CMiC job.', formula: 'Opportunity $ with a CMiC job ÷ all opportunity $.', cut: 'Pillar × product line × region' },
+    T2: { n: 'Opportunity $ with an execution plan', k: 'p', plain: 'Share of tied opportunity dollars that have an execution plan.', formula: 'Execution plan $ ÷ opportunity $ tied to a CMiC job.', cut: 'Pillar × product line × region' },
     T3: { n: 'Sold vs planned gap', k: 'm', plain: 'Sold value that did not carry into the execution plan.', formula: 'Sold value − execution plan value, for opportunities with a plan.', cut: 'Pillar × product line' },
+    T4: { n: 'Opportunity to EP conversion ($)', k: 'p', plain: 'How many opportunity dollars end up in an execution plan.', formula: 'Execution plan $ ÷ total opportunity $.', cut: 'Pillar × product line × region' },
+    T5: { n: 'Estimate accuracy', k: 'p', plain: 'How close the opportunity estimate was to the final execution plan value, for closed work.', formula: 'Median of (opportunity estimate − final EP value) ÷ final EP value. Positive means estimates ran high.', cut: 'Pillar × product line × region' },
+    T6: { n: 'Plan accuracy', k: 'p', plain: 'How close the execution plan was to what was finally billed, for closed work.', formula: 'Median of (EP value − final billed or closed-job value) ÷ final billed. Positive means plans ran high.', cut: 'Pillar × product line × region' },
     O5: { n: 'Committed utilization, next 4 weeks', k: 'p', plain: 'How much of the equipment is already spoken for over the next four weeks.', formula: 'Equipment: hours on confirmed orders and reservations ÷ hours available. Professional services: hours on approved execution plans ÷ available hours. Next 4 weeks.', cut: 'Asset type × owned vs all' },
     O6: { n: 'Projected utilization, next 4 weeks', k: 'p', plain: 'Where utilization is likely to land once expected work is added to what is committed.', formula: '(Committed hours + probability-weighted hours from open quotes and execution plans) ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
     O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), over the selected period.', cut: 'Asset type' },
@@ -20406,12 +20409,12 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   var TABS = {
     overview: { n: 'Overview', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'O1', 'O2', 'O3', 'O4', 'C1', 'C2', 'T1', 'T2', 'T3'] },
     financial: { n: 'Financial', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'F2', 'F3', 'F5', 'F6'] },
-    demand: { n: 'Demand & adoption', m: ['D2', 'D3', 'T1', 'T2', 'T3'] },
+    demand: { n: 'Demand & adoption', m: ['D2', 'D3', 'T4', 'T1', 'T2', 'T3', 'T5', 'T6'] },
     operational: { n: 'Operational', m: ['O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'] },
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
   var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var CT3 = { screen: 'overview', hper: 'y', hview: 'pillar', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -20569,21 +20572,53 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return { states: states, respond: states[0], close: close, n: n, rows: rows, series: series, dRespond: states[0] * (k - 1) / k, dClose: close * (k - 1) / k };
   }
   var TIE_BASE = { 'Equipment': .70, 'Prefab': .60, 'Professional services': .55, 'Logistics': .66, 'Procurement': .50 };
+  var EP_USD = { 'Equipment': .24, 'Prefab': .30, 'Professional services': .12, 'Logistics': .14, 'Procurement': .08 };
+  var AGE_B = { 'Equipment': 38, 'Prefab': 52, 'Professional services': 44, 'Logistics': 31, 'Procurement': 27 };
+  var W_EST = .12, W_SLIP = .06, W_OTH = .10;
+  function aopFy(o) { var a = ct3Agg(o), t = 0; for (var i = 0; i < 12; i++) t += a.aop[i]; return t; }
+  function oppRows() {
+    var f = CT3.f, P = pipe(baseO()), ts = P.fy ? P.planned / (P.fy * 1.3) : 1, sr = P.planned ? P.sold / P.planned : 0, rows = [];
+    PLS.forEach(function (p) {
+      if (f.pillar !== 'All' && f.pillar !== p.pillar) return;
+      if (f.pl !== 'All' && f.pl !== p.n) return;
+      var reg = f.region !== 'All' ? REG.filter(function (g) { return g.k === f.region; })[0].f - 1 : 0, jt = Math.sin(hsh(p.n));
+      var opp = aopFy(baseO({ pillar: p.pillar, pl: p.n })) * 1.3 * ts, tr = Math.min(.95, TIE_BASE[p.pillar] + reg * .5 + jt * .04);
+      var tied = opp * tr, ep = tied * EP_USD[p.pillar] * (1 + jt * .15), sold = opp * sr * (1 + jt * .08);
+      rows.push({ pillar: p.pillar, n: p.n, opp: opp, tied: tied, ep: ep, sold: sold, age: AGE_B[p.pillar] * (1 + jt * .12), cnt: Math.round(opp / 1.4) });
+    });
+    return rows;
+  }
+  function sumRows(r) {
+    var t = { opp: 0, tied: 0, ep: 0, sold: 0, cnt: 0, ageW: 0 };
+    r.forEach(function (x) { t.opp += x.opp; t.tied += x.tied; t.ep += x.ep; t.sold += x.sold; t.cnt += x.cnt; t.ageW += x.age * x.sold; });
+    t.age = t.sold ? t.ageW / t.sold : 0; return t;
+  }
   function tieData(f) {
-    var save = CT3.f; CT3.f = f; var P, tot = 0, tied = 0, fy = 0, sh = 0;
+    var save = CT3.f; CT3.f = f; var R, P, sh = 0, T;
     try {
-      P = pipe(baseO()); var all = ct3Agg({}), allFy = 0; for (var i = 0; i < 12; i++) allFy += all.aop[i];
-      PILLARS.forEach(function (p) {
-        if (f.pillar !== 'All' && f.pillar !== p.k) return;
-        var a = ct3Agg(baseO({ pillar: p.k })), v = 0; for (var j = 0; j < 12; j++) v += a.aop[j];
-        var reg = f.region !== 'All' ? REG.filter(function (g) { return g.k === f.region; })[0].f - 1 : 0;
-        tot += v; tied += v * Math.min(.95, TIE_BASE[p.k] + reg * .5); fy += v;
-      });
-      sh = allFy ? fy / allFy : 0;
+      R = oppRows(); T = sumRows(R); P = pipe(baseO());
+      var allFy = aopFy({}), fy = 0; R.forEach(function (x) { fy += x.opp / 1.3; }); sh = allFy ? Math.min(1, fy / allFy) : 0;
     } finally { CT3.f = save; }
-    var cnt = P.cnt, tiedP = tot ? tied / tot : 0, eps = Math.round(5 * sh), tiedCnt = Math.round(cnt * tiedP);
-    var soldEp = tiedCnt ? P.sold * eps / tiedCnt : 0;
-    return { opps: cnt, tied: tiedP, tiedCnt: tiedCnt, eps: eps, ep: tiedCnt ? eps / tiedCnt : 0, soldEp: soldEp, gap: soldEp * .14 };
+    var tied = T.opp ? T.tied / T.opp : 0, ep = T.tied ? T.ep / T.tied : 0, eps = Math.round(5 * sh), soldEp = P.sold * ep;
+    return { opps: T.cnt, oppUsd: T.opp, tiedUsd: T.tied, epUsd: T.ep, soldUsd: T.sold, tied: tied, tiedCnt: Math.round(T.cnt * tied), eps: eps, ep: ep, conv: T.opp ? T.ep / T.opp : 0, soldEp: soldEp, gap: soldEp * .14, rows: R, tot: T };
+  }
+  var HP = { q: ['Last quarter', .15], y: ['Last 12 months', .85], all: ['All closed', 1] };
+  function medOf(a) { var b = a.slice().sort(function (x, y) { return x - y; }), m = b.length >> 1; return b.length ? (b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2) : 0; }
+  function histCore(f, per, view) {
+    var save = CT3.f; CT3.f = f; var groups = [], pf = HP[per][1], out = [];
+    try {
+      if (view === 'pillar') PILLARS.forEach(function (p) { if (f.pillar === 'All' || f.pillar === p.k) groups.push({ n: p.k, o: baseO({ pillar: p.k }) }); });
+      else if (view === 'pl') PLS.forEach(function (p) { if ((f.pillar === 'All' || f.pillar === p.pillar) && (f.pl === 'All' || f.pl === p.n)) groups.push({ n: p.n, sub: p.pillar, o: baseO({ pillar: p.pillar, pl: p.n }) }); });
+      else REG.forEach(function (g) { groups.push({ n: g.k, o: baseO({ region: g.k }) }); });
+      groups.forEach(function (g) {
+        var fy = aopFy(g.o), r1 = Math.sin(hsh(g.n) + 7), r2 = Math.sin(hsh(g.n) * 1.7 + 2), fin = fy * .12 * pf, eE = .06 + .055 * r1 - (per === 'q' ? .015 : 0), pE = .035 + .05 * r2;
+        var n = Math.max(1, Math.round(fy / 481 * 46 * pf * (view === 'pl' ? 3 : 1) * (view === 'region' ? 1.7 : 1)));
+        out.push({ n: g.n, sub: g.sub, eps: n, run: Math.round(n * .3), est: fin * (1 + eE), fin: fin, billed: fin / (1 + pE), eErr: eE, pErr: pE, lim: n < 8 });
+      });
+    } finally { CT3.f = save; }
+    var tot = { eps: 0, run: 0, est: 0, fin: 0, billed: 0 }; out.forEach(function (r) { tot.eps += r.eps; tot.run += r.run; tot.est += r.est; tot.fin += r.fin; tot.billed += r.billed; });
+    tot.eErr = medOf(out.map(function (r) { return r.eErr; })); tot.pErr = medOf(out.map(function (r) { return r.pErr; })); tot.lim = tot.eps < 8;
+    return { rows: out, tot: tot };
   }
   function indexOf(f, own) {
     var U = utilData(f, own), parts = [];
@@ -20602,7 +20637,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       else if (id === 'C1' || id === 'C2') { var sd = svcData(f); v = id === 'C1' ? sd.respond : sd.close; }
       else if (id === 'K1' || id === 'K2') { S = ct3Sum(baseO()); v = id === 'K1' ? S.rev - S.op : S.op; }
       else if (id === 'K3' || id === 'K4') { O = ct3Out(baseO()); var fp4 = O.gmOut - O.ga; v = id === 'K4' ? fp4 : O.out - fp4; }
-      else if (id === 'T1' || id === 'T2' || id === 'T3') { var T = tieData(f); v = id === 'T1' ? T.tied : id === 'T2' ? T.ep : T.gap; }
+      else if (id === 'T1' || id === 'T2' || id === 'T3' || id === 'T4') { var T = tieData(f); v = id === 'T1' ? T.tied : id === 'T2' ? T.ep : id === 'T4' ? T.conv : T.gap; }
+      else if (id === 'T5' || id === 'T6') { var HD = histCore(f, CT3.hper, 'pillar'); v = id === 'T5' ? HD.tot.eErr : HD.tot.pErr; }
       else if (id === 'O1') v = utilData(f).eqT;
       else if (id === 'O2') v = utilData(f).eqF;
       else if (id === 'O3') v = utilData(f).psU;
@@ -20853,9 +20889,54 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       P.tiers.map(function (t) { var pl = P.fy * 1.3 * P.share[t]; return '<tr><td><b>' + t + '</b></td><td>' + fm(pl) + '</td><td>' + fm(pl * P.conv[t]) + '</td><td>' + fp(P.conv[t], 0) + '</td></tr>'; }).join('') + '</tbody></table></section>' +
       '<section class="ct3-blk"><header><div><h2>Attach rate by pillar</h2></div></header>' + PILLARS.filter(function (p) { return f.pillar === 'All' || f.pillar === p.k; }).map(function (p) { var a = attach(baseO({ pillar: p.k, pl: 'All' })); return barRow(p.k, '', a, null, fp(a, 0), 'ct3-fn'); }).join('') + '</section></div>';
     var T = tieData(f), lw = T.eps < 10 ? 'Based on ' + T.eps + ' execution plans · limited data' : '';
-    h += '<section class="ct3-blk"><header><div><h2>Opportunity to execution plan</h2><div class="ct3-q">How far opportunities carry through to a plan</div></div></header><div class="ct3-tiles">' + tile('T1', fp(T.tied, 0), T.tiedCnt.toLocaleString() + ' of ' + T.opps.toLocaleString() + ' opportunities', '') + tile('T2', fp(T.ep, 0), T.eps + ' of ' + T.tiedCnt.toLocaleString() + ' tied opportunities', '', lw) + tile('T3', fm(T.gap), 'of ' + fm(T.soldEp) + ' sold with a plan', '', lw) + '</div>' +
-      barRow('Opportunities', '', 1, null, T.opps.toLocaleString(), 'ct3-fn') + barRow('Tied to a CMiC job', '', T.tied, null, T.tiedCnt.toLocaleString(), 'ct3-fn') + barRow('With an execution plan', '', T.ep * T.tied, null, T.eps.toLocaleString(), 'ct3-fg') + '</section>';
+    h += '<section class="ct3-blk"><header><div><h2>Opportunity to execution plan</h2><div class="ct3-q">How many opportunity dollars carry through to a plan · FY26</div></div></header><div class="ct3-tiles ct3-t4">' +
+      tile('T4', fp(T.conv, 0), fm(T.epUsd) + ' of ' + fm(T.oppUsd) + ' opportunity $', '', lw) + tile('T1', fp(T.tied, 0), fm(T.tiedUsd) + ' of ' + fm(T.oppUsd), '') + tile('T2', fp(T.ep, 0), fm(T.epUsd) + ' of ' + fm(T.tiedUsd) + ' tied', '', lw) + tile('T3', fm(T.gap), 'of ' + fm(T.soldEp) + ' sold with a plan', '', lw) + '</div>' +
+      barRow('Total opportunities', T.opps.toLocaleString() + ' opportunities', 1, null, fm(T.oppUsd), 'ct3-fn') + barRow('Tied to a CMiC job', T.tiedCnt.toLocaleString() + ' opportunities', T.tied, null, fm(T.tiedUsd), 'ct3-fn') + barRow('With an execution plan', T.eps + ' plans', T.conv, null, fm(T.epUsd), 'ct3-fg') + '</section>';
+    h += walkBlock(T) + oppTable(T) + histBlock(f);
     return h;
+  }
+  function walkBlock(T) {
+    var opp = T.oppUsd, tied = T.tiedUsd, ep = T.epUsd, epo = ep / (1 - W_EST), a = opp - tied, c = tied * W_SLIP, d = tied * W_OTH, b = tied - epo - c - d, e = epo - ep;
+    var st = [['Opportunities', 'Total opportunity $', opp, 't', 'Every opportunity pursued this year'], ['No job link', 'Not linked to a CMiC job', -a, 'd', 'No CMiC job yet, so no plan can attach · the link is being backfilled'], ['No EP yet', 'Linked, no plan yet', -b, 'd', 'Job exists, plan not built · see aging in the table below'], ['Slipped', 'Start slipped out of the year', -c, 'd', 'Planned start moved past the horizon'], ['Other', 'Other, no reason recorded', -d, 'd', 'Lost, dropped or reduced · the opportunity module does not capture a reason'], ['Below estimate', 'Plan smaller than the estimate', -e, 'd', 'The execution plan came in below the opportunity estimate'], ['Planned (EP)', 'Execution plan $', ep, 't', 'What carried into a plan']];
+    var lv = [], cum = opp; st.forEach(function (x) { if (x[3] === 'd') { lv.push([cum, cum + x[2]]); cum += x[2]; } else lv.push([null, x[2]]); });
+    var W = 760, H = 240, pl = 8, pt = 28, pb = 34, ph = H - pt - pb, slot = (W - 2 * pl) / st.length, bw = slot * .52, top = opp * 1.1, y = function (v) { return pt + (top - v) / top * ph; };
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ct3-svg" role="img" aria-label="Walk from opportunity dollars to execution plan dollars">';
+    st.forEach(function (x, k) {
+      var cx = pl + slot * k + slot / 2, x0 = cx - bw / 2, hi, lo, cls;
+      if (x[3] === 't') { hi = y(x[2]); lo = y(0); cls = 'ct3-wf-t'; } else { hi = y(Math.max(lv[k][0], lv[k][1])); lo = y(Math.min(lv[k][0], lv[k][1])); cls = 'ct3-wf-d'; }
+      svg += '<rect class="' + cls + '" x="' + x0.toFixed(1) + '" y="' + hi.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, lo - hi).toFixed(1) + '" rx="3"/><text class="ct3-wf-tx" x="' + cx.toFixed(1) + '" y="' + (hi - 7).toFixed(1) + '" text-anchor="middle">' + (x[3] === 'd' ? fsm(x[2]) : fm(x[2])) + '</text><text class="ct3-wf-lb" x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + escH(x[0]) + '</text>';
+      if (k < st.length - 1) { var lvl = x[3] === 't' ? x[2] : lv[k][1], yy = y(lvl); svg += '<line class="ct3-wf-cn" x1="' + (x0 + bw).toFixed(1) + '" x2="' + (pl + slot * (k + 1) + slot / 2 - bw / 2).toFixed(1) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>'; }
+    });
+    svg += '</svg>';
+    var rows = st.map(function (x) { return '<tr' + (x[3] === 't' ? ' class="ct3-tot"' : '') + '><td><b>' + escH(x[1]) + '</b></td><td class="' + (x[3] === 'd' ? 'ct3-bad' : '') + '">' + (x[3] === 'd' ? fsm(x[2]) : fm(x[2])) + '</td><td class="ct3-wf-n">' + escH(x[4]) + '</td></tr>'; }).join('');
+    return '<section class="ct3-blk"><header><div><h2>Why opportunity $ does not become plan $</h2><div class="ct3-q">From total opportunity dollars to execution plan dollars</div></div></header>' + svg + '<div class="ct3-tw"><table class="ct3-t"><tbody>' + rows + '</tbody></table></div>' +
+      warnLine('Splitting “Other” into lost, dropped and reduced needs a reason field in the opportunity module. Until then it is one bucket. EPs are a pilot, so the split is directional.') + '</section>';
+  }
+  function oppTable(T) {
+    var f = CT3.f, rows = T.rows, h = '<section class="ct3-blk"><header><div><h2>By pillar and product line</h2><div class="ct3-q">Opportunity $, tied $, plan $ and aging · select a pillar to see its product lines</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Opportunities $</th><th>Tied to CMiC job</th><th>With EP</th><th>Sold $</th><th>Gap to opportunity</th><th>Aging, sold with no EP</th></tr></thead><tbody>';
+    function row(x, lbl, cls, extra) {
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + fm(x.opp) + '<small>' + x.cnt.toLocaleString() + ' opportunities</small></td><td>' + fm(x.tied) + '<small>' + fp(x.opp ? x.tied / x.opp : 0, 0) + ' of opportunity $</small></td><td>' + fm(x.ep) + '<small>' + fp(x.opp ? x.ep / x.opp : 0, 0) + ' of opportunity $</small></td><td>' + fm(x.sold) + '</td><td class="ct3-bad">' + fm(x.opp - x.ep) + '</td><td>' + Math.round(x.age) + ' d' + (x.age > 45 ? ' <span class="ct3-tag ct3-lim">aging</span>' : '') + '</td></tr>';
+    }
+    PILLARS.forEach(function (pp) {
+      var mine = rows.filter(function (r) { return r.pillar === pp.k; }); if (!mine.length) return;
+      var open = CT3.dexp[pp.k] || f.pl !== 'All' || f.pillar !== 'All', t = sumRows(mine);
+      h += row(t, '<b>' + (open ? '▾ ' : '▸ ') + escH(pp.k) + '</b>', 'ct3-dr', ' onclick="ct3DemExp(\'' + jsq(pp.k) + '\')"');
+      if (open) mine.forEach(function (r) { h += row(r, '<span class="ct3-ind">' + escH(r.n) + '</span>', 'ct3-sub'); });
+    });
+    return h + row(T.tot, '<b>Total 02S</b>', 'ct3-tot') + '</tbody></table></div></section>';
+  }
+  window.ct3DemExp = function (k) { CT3.dexp[k] = !CT3.dexp[k]; ct3Render(); };
+  function histBlock(f) {
+    var H = histCore(f, CT3.hper, CT3.hview), t = H.tot, bias = function (v) { return (v >= 0 ? 'over' : 'under') + ' by ' + Math.abs(v * 100).toFixed(1) + '%'; };
+    var h = '<section class="ct3-blk"><header><div><h2>Historical accuracy</h2><div class="ct3-q">Closed projects and concluded EPs that trace back to an opportunity</div></div><span class="ct3-sp"></span>' + seg('hper', [['q', 'Last quarter'], ['y', 'Last 12 months'], ['all', 'All']], CT3.hper) + '</header>';
+    h += '<div class="ct3-tiles ct3-t2">' + tile('T5', fp(Math.abs(t.eErr), 1), 'median error · estimates run ' + bias(t.eErr), '', t.lim ? 'Based on ' + t.eps + ' concluded plans · limited data' : '') + tile('T6', fp(Math.abs(t.pErr), 1), 'median error · plans run ' + bias(t.pErr), '', t.lim ? 'Based on ' + t.eps + ' concluded plans · limited data' : '') + '</div>';
+    h += '<div class="ct3-ct">Cut by<span class="ct3-sp"></span>' + seg('hview', [['pillar', 'Pillar'], ['pl', 'Product line'], ['region', 'Region']], CT3.hview) + '</div>';
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (CT3.hview === 'pl' ? 'Product line' : CT3.hview === 'region' ? 'Region' : 'Pillar') + '</th><th>Concluded EPs</th><th>Opportunity estimate</th><th>Final EP</th><th>Estimate error</th><th>Final billed</th><th>Plan error</th></tr></thead><tbody>';
+    H.rows.forEach(function (r) {
+      h += '<tr><td><b>' + escH(r.n) + '</b>' + (r.sub ? '<small>' + escH(r.sub) + '</small>' : '') + '</td><td>' + r.eps + (r.lim ? ' <span class="ct3-tag ct3-lim">limited</span>' : '') + '<small>' + r.run + ' on projects still running</small></td><td>' + fm(r.est) + '</td><td>' + fm(r.fin) + '</td><td>' + (r.eErr >= 0 ? '+' : '−') + Math.abs(r.eErr * 100).toFixed(1) + '%<small>' + bias(r.eErr) + '</small></td><td>' + fm(r.billed) + '</td><td>' + (r.pErr >= 0 ? '+' : '−') + Math.abs(r.pErr * 100).toFixed(1) + '%<small>' + bias(r.pErr) + '</small></td></tr>';
+    });
+    h += '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + t.eps + '<small>' + t.run + ' on projects still running</small></td><td>' + fm(t.est) + '</td><td>' + fm(t.fin) + '</td><td>' + (t.eErr >= 0 ? '+' : '−') + Math.abs(t.eErr * 100).toFixed(1) + '%<small>median</small></td><td>' + fm(t.billed) + '</td><td>' + (t.pErr >= 0 ? '+' : '−') + Math.abs(t.pErr * 100).toFixed(1) + '%<small>median</small></td></tr></tbody></table></div>';
+    return h + warnLine('EPs only went live as a pilot on Oct 29. Earlier history comes from margin plans and is mapped to opportunities where a link exists. We do not know which RSI filled out which plan, so region is the closest cut. “Concluded” can include a product line whose EP is finished while the project is still running.') + '</section>';
   }
   function twoRow(label, c, p, tg, valTxt) {
     var k = 1.4;
@@ -20955,7 +21036,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   };
   var DEPS = { F1: ['jobactuals', 'jobs', 'aop'], F2: ['jobactuals', 'eqcost', 'aop'], F3: ['jobactuals', 'ga02', 'gambc', 'gabud'], F4: ['billings', 'jobactuals'], F5: ['billings', 'jobactuals', 'eqcost'], F6: ['billings', 'jobactuals', 'aop'],
     K1: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K2: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K3: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K4: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'],
-    D2: ['opps', 'crm'], D3: ['crm', 'opps', 'mbcjobs', 'jobs'], T1: ['opps', 'crm', 'jobs'], T2: ['opps', 'jobs', 'execplans'], T3: ['opps', 'jobs', 'execplans'],
+    D2: ['opps', 'crm'], D3: ['crm', 'opps', 'mbcjobs', 'jobs'], T1: ['opps', 'crm', 'jobs'], T2: ['opps', 'jobs', 'execplans'], T3: ['opps', 'jobs', 'execplans'], T4: ['opps', 'jobs', 'execplans'], T5: ['opps', 'jobs', 'execplans', 'jobactuals'], T6: ['execplans', 'jobs', 'jobactuals', 'billings'],
     O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv', 'execplans', 'emptime'], O6: ['billings', 'execplans', 'eqinv', 'emptime'], O7: ['eqinv', 'eqcost'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
   function readyRows(sec) {
     return [DSD.ga02, DSD.gambc, DSD.gabud, ['Pillars and product lines', 'CMiC departments', 'a', 'Master data already in CMiC.'], DSD.billings, DSD.jobs, DSD.execplans, ['% complete forecasting, job-based lines', 'CMiC', 'n', 'Not yet in the data warehouse. Needed to forecast job-based product lines from the job forecast.'], DSD.jobactuals, DSD.aop];
@@ -21066,7 +21147,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       '.ct3-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}.ct3-t2{grid-template-columns:repeat(2,minmax(0,1fr))}.ct3-t4{grid-template-columns:repeat(4,minmax(0,1fr))}.ct3-tile{border:1px solid var(--g200);border-radius:9px;padding:12px 14px;background:#fff}.ct3-tl{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--g600)}.ct3-tl>span{flex:1}.ct3-tv{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:5px 0 2px;font-variant-numeric:tabular-nums}.ct3-ts{font-size:11.5px;color:var(--g500)}' +
       '.ct3-good{color:#15803d!important}.ct3-bad{color:#b91c1c!important}.ct3-i{font-size:13px;color:var(--g400);padding:0 2px;line-height:1}.ct3-i:hover,.ct3-cam:hover{color:var(--g900)}.ct3-cam{display:inline-flex;align-items:center;gap:5px;color:var(--g400);padding:2px 3px}.ct3-camb{height:32px;padding:0 12px;border:1px solid var(--g250);border-radius:8px;background:#fff;color:var(--g700);font-size:12.5px;font-weight:600}.ct3-camb span{color:var(--g400);font-weight:600}' +
       '.ct3-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.ct3-ct{font-size:12px;font-weight:700;color:var(--g700);margin-bottom:8px;display:flex;align-items:center;gap:6px}' +
-      '.ct3-br{display:grid;grid-template-columns:minmax(110px,190px) 1fr 74px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}.ct3-bl small{display:block;font-size:10.5px;color:var(--g400)}.ct3-bt{height:12px;background:var(--g100);border-radius:6px;position:relative}.ct3-bf{height:100%;border-radius:6px;background:var(--g400)}.ct3-fg{background:#16a34a}.ct3-fc{background:var(--g900)}.ct3-fp{background:var(--g300)}.ct3-ha .ct3-seg{margin-right:6px}.ct3-fb2{background:#dc2626}.ct3-fn{background:#71717a}.ct3-bm{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--g900)}.ct3-bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}' +
+      '.ct3-br{display:grid;grid-template-columns:minmax(110px,190px) 1fr 74px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}.ct3-bl small{display:block;font-size:10.5px;color:var(--g400)}.ct3-bt{height:12px;background:var(--g100);border-radius:6px;position:relative}.ct3-bf{height:100%;border-radius:6px;background:var(--g400)}.ct3-fg{background:#16a34a}.ct3-t td small{display:block;font-size:10.5px;color:var(--g400)}.ct3-ind{padding-left:20px;display:inline-block}.ct3-sub td{background:var(--g50)}.ct3-fc{background:var(--g900)}.ct3-fp{background:var(--g300)}.ct3-ha .ct3-seg{margin-right:6px}.ct3-fb2{background:#dc2626}.ct3-fn{background:#71717a}.ct3-bm{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--g900)}.ct3-bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}' +
       '.ct3-svg{width:100%;height:auto}.ct3-lg{display:flex;gap:14px;font-size:11px;color:var(--g500);margin-top:4px}.ct3-lg i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}.ct3-seg{display:inline-flex;background:var(--g100);border-radius:7px;padding:2px}.ct3-seg button{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:5px;color:var(--g600)}.ct3-seg button.on{background:#fff;color:var(--g900);box-shadow:0 1px 2px rgba(0,0,0,.1)}' +
       '.ct3-tw{overflow-x:auto}.ct3-t{width:100%;border-collapse:collapse;font-size:12.5px}.ct3-t th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--g500);font-weight:700;padding:7px 10px;border-bottom:1px solid var(--g200);white-space:nowrap}.ct3-t td{padding:9px 10px;border-bottom:1px solid var(--g100);vertical-align:top;font-variant-numeric:tabular-nums}.ct3-t td small{display:block;font-size:10.5px;color:var(--g400);font-weight:400}.ct3-dr{cursor:pointer}.ct3-dr:hover td{background:var(--g50)}.ct3-tot td{background:var(--g50);border-top:1px solid var(--g250)}.ct3-fn2{font-size:11px;color:var(--g400);margin-top:6px}' +
       '.ct3-tag{display:inline-flex;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--g100);color:var(--g600)}.ct3-av{background:#dcfce7;color:#166534}.ct3-mi p{font-size:12.5px;color:var(--g700)}.ct3-mi h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--g500);margin:12px 0 4px}.ct3-sn-r{margin-bottom:10px}.ct3-sq{border:1px solid var(--g200);border-radius:9px;padding:10px 12px;margin-bottom:10px}.ct3-sqh{display:flex;align-items:center;gap:8px;font-size:13px}.ct3-sq .ct3-t{margin-top:8px}' +
