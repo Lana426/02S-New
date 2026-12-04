@@ -20404,17 +20404,18 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     O5: { n: 'Committed utilization, next 4 weeks', k: 'p', plain: 'How much of the equipment is already spoken for over the next four weeks.', formula: 'Equipment: hours on confirmed orders and reservations ÷ hours available. Professional services: hours on approved execution plans ÷ available hours. Next 4 weeks.', cut: 'Asset type × owned vs all' },
     O6: { n: 'Projected utilization, next 4 weeks', k: 'p', plain: 'Where utilization is likely to land once expected work is added to what is committed.', formula: '(Committed hours + probability-weighted hours from open quotes and execution plans) ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
     O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), over the selected period.', cut: 'Asset type' },
+    F7: { n: '02S growth vs McCarthy growth', k: 'p', plain: 'How fast 02S revenue is growing compared with McCarthy’s overall revenue, and what share of McCarthy revenue 02S represents.', formula: '02S revenue growth vs prior year − McCarthy revenue growth vs prior year, same period. Also shows 02S revenue ÷ McCarthy revenue and how that share moved. Shows how the two move together, not what causes it.', cut: 'Region × business unit × pillar × product line' },
     O4: { n: '02S Utilization Index', k: 'i', plain: 'How hard each pillar’s people and assets work against its target.', formula: 'Utilization ÷ pillar target, averaged across pillars. 100 = on target.', cut: 'Pillar' }
   };
   var TABS = {
-    overview: { n: 'Overview', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'O1', 'O2', 'O3', 'O4', 'C1', 'C2', 'T1', 'T2', 'T3'] },
-    financial: { n: 'Financial', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'F2', 'F3', 'F5', 'F6'] },
+    overview: { n: 'Overview', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'O1', 'O2', 'O3', 'O4', 'C1', 'C2', 'T1', 'T2', 'T3', 'F7'] },
+    financial: { n: 'Financial', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'F2', 'F3', 'F5', 'F6', 'F7'] },
     demand: { n: 'Demand & adoption', m: ['D2', 'D3', 'T4', 'T1', 'T2', 'T3', 'T5', 'T6'] },
     operational: { n: 'Operational', m: ['O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'] },
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
   var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, cs: '', cst: 'All', cpp: 'All', crg: 'All', cpg: 0, call: false, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, gexp: {}, cs: '', cst: 'All', cpp: 'All', crg: 'All', cpg: 0, call: false, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -20674,6 +20675,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       var S, O, P;
       if (id === 'F1' || id === 'F2' || id === 'F3') { S = ct3Sum(baseO()); v = id === 'F1' ? S.rev : id === 'F2' ? S.gmP : S.opP; }
       else if (id === 'F4' || id === 'F5' || id === 'F6') { O = ct3Out(baseO()); v = id === 'F4' ? O.out : id === 'F5' ? O.gmOut : O.gap; }
+      else if (id === 'F7') v = gvmData(baseO()).gap;
       else if (id === 'D2') { P = pipe(baseO()); v = P.sold / P.planned; }
       else if (id === 'D3') v = attach(baseO());
       else if (id === 'C1' || id === 'C2') { var sd = svcData(f); v = id === 'C1' ? sd.respond : sd.close; }
@@ -20691,7 +20693,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     } finally { CT3.f = save; }
     return v;
   }
-  function fmtv(id, v) { var k = MET[id].k; if (id === 'T1') return fp(v, 0); if (k === 'd') return v.toFixed(1) + ' d'; return k === 'm' ? (id === 'F6' ? fsm(v) : fm(v)) : k === 'p' ? fp(v, id === 'O1' || id === 'O2' || id === 'O3' || id === 'O5' || id === 'O6' || id === 'O7' || id === 'D2' || id === 'D3' ? 0 : 1) : String(Math.round(v)); }
+  function fmtv(id, v) { var k = MET[id].k; if (id === 'T1') return fp(v, 0); if (id === 'F7') return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp'; if (k === 'd') return v.toFixed(1) + ' d'; return k === 'm' ? (id === 'F6' ? fsm(v) : fm(v)) : k === 'p' ? fp(v, id === 'O1' || id === 'O2' || id === 'O3' || id === 'O5' || id === 'O6' || id === 'O7' || id === 'D2' || id === 'D3' ? 0 : 1) : String(Math.round(v)); }
   function fdelta(id, d) { var k = MET[id].k; if (k === 'd') return (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' d'; return k === 'm' ? fsm(d) : k === 'p' ? (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1) + ' pp' : (d >= 0 ? '+' : '−') + Math.abs(Math.round(d)); }
 
   /* ───────── snapshots ───────── */
@@ -20823,6 +20825,55 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function ct3Open(k) { CT3.open = CT3.open === k ? null : k; ct3Render(); }
 
   /* ───────── screens ───────── */
+  /* McCarthy (MBC) vs 02S growth. MBC revenue and both growth rates are placeholders until MBC job revenue and a prior-year base are loaded. */
+  var MBC_FY = 7200;
+  function gRate(g, b) { var j = hsh(g.k + b.n); return { s: .085 + (g.f - 1) * .9 + (b.f - 1) * .7 + .02 * Math.sin(j), m: .05 + (g.f - 1) * .5 + (b.f - 1) * .3 + .012 * Math.cos(j) }; }
+  function gvmCell(o, g, b) {
+    var f = CT3.f, ms = PERIODS[f.period][1], a = ct3Agg(mix(o, { region: g.k, bu: b.n })), r = gRate(g, b);
+    var adj = (o.pl && o.pl !== 'All') ? .04 * Math.sin(hsh(o.pl)) : (o.pillar && o.pillar !== 'All') ? .03 * Math.sin(hsh(o.pillar)) : 0; r.s += adj;
+    var s = sumM(a.act, ms), m = MBC_FY * g.w * b.s * sumM(SEAS, ms);
+    return { s: s, sp: s / (1 + r.s), m: m, mp: m / (1 + r.m) };
+  }
+  function gvmFin(c) {
+    var gS = c.sp ? c.s / c.sp - 1 : 0, gM = c.mp ? c.m / c.mp - 1 : 0, sh = c.m ? c.s / c.m : 0, shp = c.mp ? c.sp / c.mp : 0;
+    return { s: c.s, m: c.m, gS: gS, gM: gM, gap: gS - gM, share: sh, dShare: sh - shp };
+  }
+  function gvmData(o) {
+    var t = { s: 0, sp: 0, m: 0, mp: 0 };
+    REG.forEach(function (g) {
+      if (o.region && o.region !== 'All' && g.k !== o.region) return;
+      BUS[g.k].forEach(function (b) {
+        if (o.bu && o.bu !== 'All' && b.n !== o.bu) return;
+        var c = gvmCell(o, g, b); for (var k in t) t[k] += c[k];
+      });
+    });
+    var r = gvmFin(t), ser = []; for (var m = 0; m < YTD; m++) ser.push(r.gS * (1 + .15 * Math.sin(m * 1.1)) - r.gM * (1 + .1 * Math.cos(m * 1.3)));
+    r.series = ser; return r;
+  }
+  function gvmRegion(o, g) {
+    var t = { s: 0, sp: 0, m: 0, mp: 0 };
+    BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; var c = gvmCell(o, g, b); for (var k in t) t[k] += c[k]; });
+    return gvmFin(t);
+  }
+  function gvmBlock() {
+    var f = CT3.f, o = baseO(), T = gvmData(o), gt = function (l, v, sb, cls) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts ' + (cls || '') + '">' + sb + '</div></div>'; }, ppf = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp'; };
+    var h = '<section class="ct3-blk" id="ct3-gvm"><header><div><h2>02S vs McCarthy growth</h2><div class="ct3-q">Revenue growth vs prior year, ' + PERIODS[f.period][0] + ' · select a region to see its business units</div></div></header>';
+    h += '<div class="ct3-tiles ct3-t4">' + tile('F7', ppf(T.gap), '02S ahead of McCarthy' + (T.gap < 0 ? ' (behind)' : ''), tone(T.gap)) + gt('02S revenue growth', fsp(T.gS), fm(T.s) + ' this period', '') + gt('McCarthy revenue growth', fsp(T.gM), fm(T.m) + ' this period', '') + gt('02S share of McCarthy revenue', fp(T.share), fbps(T.dShare) + ' vs prior year', tone(T.dShare)) + '</div>';
+    function row(x, lbl, cls, extra) {
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + fm(x.s) + '</td><td class="' + tone(x.gS) + '">' + fsp(x.gS) + '</td><td>' + fm(x.m) + '</td><td class="' + tone(x.gM) + '">' + fsp(x.gM) + '</td><td class="' + tone(x.gap) + '">' + ppf(x.gap) + '</td><td>' + fp(x.share) + '</td><td class="' + tone(x.dShare) + '">' + fbps(x.dShare) + '</td></tr>';
+    }
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Region / business unit</th><th>02S revenue</th><th>02S growth</th><th>McCarthy revenue</th><th>McCarthy growth</th><th>Growth gap</th><th>02S share of McCarthy</th><th>Share vs prior year</th></tr></thead><tbody>';
+    REG.forEach(function (g) {
+      if (f.region !== 'All' && f.region !== g.k) return;
+      var open = CT3.gexp[g.k] || f.region !== 'All';
+      h += row(gvmRegion(o, g), '<b>' + (open ? '▾ ' : '▸ ') + escH(g.k) + '</b>', 'ct3-dr', ' onclick="ct3GvmExp(\'' + escH(jsq(g.k)) + '\')"');
+      if (open) BUS[g.k].forEach(function (b) { if (f.bu !== 'All' && f.bu !== b.n) return; h += row(gvmFin(gvmCell(o, g, b)), '<span class="ct3-ind">' + escH(b.n) + '</span>', 'ct3-sub'); });
+    });
+    h += row(T, '<b>Total</b>', 'ct3-tot') + '</tbody></table></div>';
+    return h + warnLine('Illustrative. McCarthy revenue and prior-year figures are placeholders until McCarthy job revenue (CMiC) and a prior-year base are loaded. This shows how 02S and McCarthy move together, not which one drives the other.') + '</section>';
+  }
+  window.ct3GvmExp = function (k) { CT3.gexp[k] = !CT3.gexp[k]; ct3Render(); };
+  window.ct3GoGvm = function () { window.ctNav('financial'); var e = $e('ct3-gvm'); if (e) { var y = e.getBoundingClientRect().top + window.scrollY - 90; window.scrollTo(0, Math.max(0, y)); } };
   function groupList(dim) {
     var f = CT3.f, out = [], seen = {};
     if (dim === 'pillar') PILLARS.forEach(function (p) { if (f.pillar === 'All' || f.pillar === p.k) out.push({ k: p.k, o: { pillar: p.k, pl: 'All' } }); });
@@ -20841,7 +20892,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" class="ct3-spk" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
   }
   function qcard(q, big, unit, chip, tn, stats, vals, go, warn) {
-    return '<button class="ct3-qc" onclick="ctNav(\'' + go + '\')"><div class="ct3-qq">' + q + '</div><div class="ct3-qb"><span class="ct3-qv">' + big + '</span><span class="ct3-qu">' + unit + '</span></div>' +
+    return '<button class="ct3-qc" onclick="' + (go.indexOf('(') >= 0 ? go : 'ctNav(\'' + go + '\')') + '"><div class="ct3-qq">' + q + '</div><div class="ct3-qb"><span class="ct3-qv">' + big + '</span><span class="ct3-qu">' + unit + '</span></div>' +
       '<div class="ct3-qch ' + tn + '">' + chip + '</div>' + spark(vals, 220, 38) + '<div class="ct3-qs">' + stats.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>' + (warn ? warnLine(warn) : '') + '<div class="ct3-qg">Details →</div></button>';
   }
   function scOverview() {
@@ -20858,6 +20909,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += qcard('Are we utilized as expected?', String(Math.round(idx)), 'index', idx >= 100 ? 'At or above target' : Math.round(100 - idx) + ' pts below target', tone(idx - 100), [['Equipment', fp(U.eqT, 0)], ['Prof. services', fp(U.psU, 0)]], utl, 'operational');
     h += qcard('Are we turning requests around quickly?', sd.close.toFixed(1), 'days to close', Math.abs(sd.dClose) < .05 ? 'In line with prior' : (sd.dClose > 0 ? '−' : '+') + Math.abs(sd.dClose).toFixed(1) + ' d vs prior', tone(sd.dClose), [['Respond', sd.respond.toFixed(1) + ' d'], ['DPUs', sd.n.toLocaleString()]], sd.series.slice(0, YTD), 'service', sd.n < LIMIT_DPU ? 'Based on ' + sd.n + ' DPUs · limited data' : '');
     h += qcard('Are opportunities tied to execution plans?', fp(T.tied, 0), 'tied to CMiC jobs', fp(T.ep, 0) + ' have an execution plan', T.eps < 10 ? 'ct3-neu' : tone(T.ep - .5), [['Sold vs planned gap', fm(T.gap)], ['Opportunities', T.opps.toLocaleString()]], tie, 'demand', T.eps < 10 ? 'Based on ' + T.eps + ' execution plans · limited data' : '');
+    var G = gvmData(baseO());
+    h += qcard('Is 02S growing with McCarthy?', (G.gap >= 0 ? '+' : '−') + Math.abs(G.gap * 100).toFixed(1), 'pp growth gap', '02S ' + fsp(G.gS) + ' · McCarthy ' + fsp(G.gM), tone(G.gap), [['02S share of McCarthy', fp(G.share)], ['Share vs prior year', fbps(G.dShare)]], G.series, 'ct3GoGvm()');
     return h + '</div>';
   }
   function utilBody() {
@@ -20911,6 +20964,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<div class="ct3-ct">Year to date</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs plan', tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs plan', tone(S.opP - S.opT)) + '</div>';
     h += '<div class="ct3-ct">Full-year outlook<span class="ct3-sp"></span>' + methodTags() + '</div><div class="ct3-tiles">' + tile('F4', fm(O.out), 'Run rate ' + fm(O.rr) + '/mo', '') + tile('K3', fm(O.out - K3p), fp(1 - O.gmP) + ' of revenue direct', '') + tile('K4', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin', '') + '</div>';
     h += '<div class="ct3-ct">Margin and plan gap</div><div class="ct3-tiles ct3-t4">' + tile('F2', fp(S.gmP), fbps(S.gmP - S.gmT) + ' vs target', tone(S.gmP - S.gmT)) + tile('F3', fp(S.opP), fbps(S.opP - S.opT) + ' vs plan', tone(S.opP - S.opT)) + tile('F5', fm(O.gmOut), fp(O.gmP) + ' margin', '') + tile('F6', fsm(O.gap), fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap)) + '</div>';
+    h += gvmBlock();
     h += bridgeBlock();
     h += '<section class="ct3-blk"><header><div><h2>By ' + DIM_NAME[CT3.view].toLowerCase() + '</h2></div><span class="ct3-sp"></span>' + seg('view', [['pillar', 'Pillar'], ['pl', 'Product line'], ['region', 'Region'], ['bu', 'Business unit'], ['ptype', 'Project type']], CT3.view) + '</header>' + finTable(CT3.view) + '</section>';
     return h;
@@ -21104,7 +21158,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     emptime: ['Employees and time capture', 'SuccessFactors, CMiC timesheets', 'a', 'Department assignments and craft vs. staff are available; mechanic time arrives with Phase 3.'],
     execplans: ['Execution plans', 'Foundry Portal / Command Center', 'p', 'Planning items before orders. A pilot has been live since Oct 29.']
   };
-  var DEPS = { F1: ['jobactuals', 'jobs', 'aop'], F2: ['jobactuals', 'eqcost', 'aop'], F3: ['jobactuals', 'ga02', 'gambc', 'gabud'], F4: ['billings', 'jobactuals'], F5: ['billings', 'jobactuals', 'eqcost'], F6: ['billings', 'jobactuals', 'aop'],
+  var DEPS = { F1: ['jobactuals', 'jobs', 'aop'], F2: ['jobactuals', 'eqcost', 'aop'], F3: ['jobactuals', 'ga02', 'gambc', 'gabud'], F4: ['billings', 'jobactuals'], F5: ['billings', 'jobactuals', 'eqcost'], F6: ['billings', 'jobactuals', 'aop'], F7: ['jobactuals', 'mbcjobs'],
     K1: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K2: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K3: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K4: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'],
     D2: ['opps', 'crm'], D3: ['crm', 'opps', 'mbcjobs', 'jobs'], T1: ['opps', 'crm', 'jobs'], T2: ['opps', 'jobs', 'execplans'], T3: ['opps', 'jobs', 'execplans'], T4: ['opps', 'jobs', 'execplans'], T5: ['opps', 'jobs', 'execplans', 'jobactuals'], T6: ['execplans', 'jobs', 'jobactuals', 'billings'],
     O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv', 'execplans', 'emptime'], O6: ['billings', 'execplans', 'eqinv', 'emptime'], O7: ['eqinv', 'eqcost'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
@@ -21351,7 +21405,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       '.ct3-svg{width:100%;height:auto}.ct3-lg{display:flex;gap:14px;font-size:11px;color:var(--g500);margin-top:4px}.ct3-lg i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}.ct3-seg{display:inline-flex;background:var(--g100);border-radius:7px;padding:2px}.ct3-seg button{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:5px;color:var(--g600)}.ct3-seg button.on{background:#fff;color:var(--g900);box-shadow:0 1px 2px rgba(0,0,0,.1)}' +
       '.ct3-tw{overflow-x:auto}.ct3-t{width:100%;border-collapse:collapse;font-size:12.5px}.ct3-t th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--g500);font-weight:700;padding:7px 10px;border-bottom:1px solid var(--g200);white-space:nowrap}.ct3-t td{padding:9px 10px;border-bottom:1px solid var(--g100);vertical-align:top;font-variant-numeric:tabular-nums}.ct3-t td small{display:block;font-size:10.5px;color:var(--g400);font-weight:400}.ct3-dr{cursor:pointer}.ct3-dr:hover td{background:var(--g50)}.ct3-tot td{background:var(--g50);border-top:1px solid var(--g250)}.ct3-fn2{font-size:11px;color:var(--g400);margin-top:6px}' +
       '.ct3-tag{display:inline-flex;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--g100);color:var(--g600)}.ct3-av{background:#dcfce7;color:#166534}.ct3-mi p{font-size:12.5px;color:var(--g700)}.ct3-mi h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--g500);margin:12px 0 4px}.ct3-sn-r{margin-bottom:10px}.ct3-sq{border:1px solid var(--g200);border-radius:9px;padding:10px 12px;margin-bottom:10px}.ct3-sqh{display:flex;align-items:center;gap:8px;font-size:13px}.ct3-sq .ct3-t{margin-top:8px}' +
-      '.ct3-sum{font-size:17px;line-height:1.5;font-weight:550;letter-spacing:-.01em;color:var(--g900);max-width:900px;margin:2px 0 20px}.ct3-qcs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.ct3-qcs>.ct3-qc{grid-column:span 2}.ct3-qcs>.ct3-qc:nth-child(n+4){grid-column:span 3}.ct3-qc{text-align:left;background:#fff;border:1px solid var(--g200);border-radius:16px;padding:18px 20px 14px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .18s,transform .18s,border-color .18s;color:var(--g900)}.ct3-qc:hover{box-shadow:0 10px 30px rgba(0,0,0,.09);transform:translateY(-2px);border-color:var(--g300)}.ct3-qq{font-size:12.5px;font-weight:600;color:var(--g500)}.ct3-qb{display:flex;align-items:baseline;gap:8px}.ct3-qv{font-size:38px;font-weight:720;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}.ct3-qu{font-size:12.5px;color:var(--g500)}.ct3-qch{align-self:flex-start;font-size:11.5px;font-weight:650;padding:3px 9px;border-radius:999px;background:var(--g100);color:var(--g600)}.ct3-qch.ct3-good{background:#dcfce7;color:#166534!important}.ct3-qch.ct3-bad{background:#fee2e2;color:#991b1b!important}.ct3-spk{color:var(--g400);width:100%;height:38px}.ct3-qs{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--g100);padding-top:10px}.ct3-qs span{display:block;font-size:11px;color:var(--g500)}.ct3-qs b{font-size:14px;font-variant-numeric:tabular-nums}.ct3-qg{font-size:12px;font-weight:600;color:var(--g500);margin-top:auto}.ct3-qc:hover .ct3-qg{color:var(--g900)}.ct3-wn{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:4px 8px;margin-top:8px}.ct3-lim{background:#fef3c7;color:#92400e}' +
+      '.ct3-sum{font-size:17px;line-height:1.5;font-weight:550;letter-spacing:-.01em;color:var(--g900);max-width:900px;margin:2px 0 20px}.ct3-qcs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.ct3-qcs>.ct3-qc{grid-column:span 2}.ct3-qcs>.ct3-qc:nth-child(n+4){grid-column:span 2}.ct3-qc{text-align:left;background:#fff;border:1px solid var(--g200);border-radius:16px;padding:18px 20px 14px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .18s,transform .18s,border-color .18s;color:var(--g900)}.ct3-qc:hover{box-shadow:0 10px 30px rgba(0,0,0,.09);transform:translateY(-2px);border-color:var(--g300)}.ct3-qq{font-size:12.5px;font-weight:600;color:var(--g500)}.ct3-qb{display:flex;align-items:baseline;gap:8px}.ct3-qv{font-size:38px;font-weight:720;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}.ct3-qu{font-size:12.5px;color:var(--g500)}.ct3-qch{align-self:flex-start;font-size:11.5px;font-weight:650;padding:3px 9px;border-radius:999px;background:var(--g100);color:var(--g600)}.ct3-qch.ct3-good{background:#dcfce7;color:#166534!important}.ct3-qch.ct3-bad{background:#fee2e2;color:#991b1b!important}.ct3-spk{color:var(--g400);width:100%;height:38px}.ct3-qs{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--g100);padding-top:10px}.ct3-qs span{display:block;font-size:11px;color:var(--g500)}.ct3-qs b{font-size:14px;font-variant-numeric:tabular-nums}.ct3-qg{font-size:12px;font-weight:600;color:var(--g500);margin-top:auto}.ct3-qc:hover .ct3-qg{color:var(--g900)}.ct3-wn{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:4px 8px;margin-top:8px}.ct3-lim{background:#fef3c7;color:#92400e}' +
       '.ct3-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--charcoal);color:#fff;padding:9px 16px;border-radius:8px;font-size:12.5px;z-index:100001}' +
       '@media (max-width:1100px){.ct3-qcs{grid-template-columns:repeat(2,minmax(0,1fr))}.ct3-qcs>.ct3-qc,.ct3-qcs>.ct3-qc:nth-child(n+4){grid-column:auto}.ct3-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ct3-two{grid-template-columns:1fr}}';
     s.textContent += SET_CSS; document.head.appendChild(s);
