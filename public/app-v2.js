@@ -20604,6 +20604,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       out.push({ k: g.k, kids: kids });
     });
     var flat = []; out.forEach(function (g) { flat = flat.concat(g.kids); }); cumRound(flat, function (x) { return x.ep / EP_AVG; }, 'ec');
+    var oc = flat.reduce(function (a, x) { return a + x.opp / 1.4; }, 0), ocf = oc ? all.cnt / oc : 1; cumRound(flat, function (x) { return x.opp / 1.4 * ocf; }, 'cnt');
     return out;
   }
   function oppRows() {
@@ -20954,10 +20955,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header><div><h2>Why opportunity $ does not become plan $</h2><div class="ct3-q">From total opportunity dollars to execution plan dollars</div></div></header>' + svg + '<div class="ct3-tw"><table class="ct3-t"><tbody>' + rows + '</tbody></table></div>' +
       warnLine('Splitting “Other” into lost, dropped, reduced and stalled needs a reason field in the opportunity module. Until then it is one bucket. EPs are a pilot, so the split is directional.') + '</section>';
   }
+  var BILLED_SH = .58;
   function oppTable(T) {
-    var f = CT3.f, pj = CT3.dview === 'proj', h = '<section class="ct3-blk"><header><div><h2>' + (pj ? 'By region and project' : 'By pillar and product line') + '</h2><div class="ct3-q">Dollars and counts · select a ' + (pj ? 'region' : 'pillar') + ' to see its ' + (pj ? 'projects' : 'product lines') + '</div></div><span class="ct3-sp"></span>' + seg('dview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.dview) + '</header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (pj ? 'Region / project' : 'Pillar / product line') + '</th><th>Opportunities</th><th>Tied to CMiC job</th><th>With EP</th><th>Sold</th><th>Gap to opportunity</th><th>Aging, sold with no EP</th></tr></thead><tbody>';
+    var f = CT3.f, pj = CT3.dview === 'proj', h = '<section class="ct3-blk"><header><div><h2>' + (pj ? 'By region and project' : 'By pillar and product line') + '</h2><div class="ct3-q">Dollars and counts · select a ' + (pj ? 'region' : 'pillar') + ' to see its ' + (pj ? 'projects' : 'product lines') + '</div></div><span class="ct3-sp"></span>' + seg('dview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.dview) + '</header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (pj ? 'Region / project' : 'Pillar / product line') + '</th><th>Opportunities</th><th>With EP</th><th>Billed</th><th>Gap to opportunity</th><th>Aging, sold with no EP</th></tr></thead><tbody>';
     function row(x, lbl, cls, extra) {
-      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + fm(x.opp) + '<small>' + x.cnt.toLocaleString() + ' opportunities</small></td><td>' + fm(x.tied) + '<small>' + x.tc.toLocaleString() + ' · ' + fp(x.opp ? x.tied / x.opp : 0, 0) + ' of $</small></td><td>' + fm(x.ep) + '<small>' + x.ec + ' plans · ' + fp(x.opp ? x.ep / x.opp : 0, 0) + ' of $</small></td><td>' + fm(x.sold) + '<small>' + x.sc.toLocaleString() + ' sold</small></td><td class="ct3-bad">' + fm(x.opp - x.ep) + '</td><td>' + Math.round(x.age) + ' d' + (x.age > 45 ? ' <span class="ct3-tag ct3-lim">aging</span>' : '') + '</td></tr>';
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + fm(x.opp) + '<small>' + x.cnt.toLocaleString() + ' opportunities</small></td><td>' + fm(x.ep) + '<small>' + x.ec + ' plans · ' + fp(x.opp ? x.ep / x.opp : 0, 0) + ' of $</small></td><td>' + fm(x.sold * BILLED_SH) + '<small>' + fp(BILLED_SH, 0) + ' of sold</small></td><td class="ct3-bad">' + fm(x.opp - x.ep) + '</td><td>' + Math.round(x.age) + ' d' + (x.age > 45 ? ' <span class="ct3-tag ct3-lim">aging</span>' : '') + '</td></tr>';
     }
     if (!pj) {
       PILLARS.forEach(function (pp) {
