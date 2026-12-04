@@ -20324,12 +20324,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     { k: 'Northern', w: .17, f: 1.01, mf: 10, sc: 'Northern Service Center' },
     { k: 'National Programs', w: .13, f: 1.05, mf: 60, sc: 'National Programs Hub' }
   ];
+  /* Business units match Portfolio intelligence (Renewables, Water, Mission Critical); every region carries all three. */
   var BUS = {
-    'Southwest': [{ n: 'Data Centers', s: .6, f: 1.02 }, { n: 'Healthcare', s: .4, f: .97 }],
-    'Central': [{ n: 'Commercial', s: .55, f: .99 }, { n: 'Higher Ed', s: .45, f: 1.0 }],
-    'Southern': [{ n: 'Industrial', s: .6, f: .97 }, { n: 'Healthcare', s: .4, f: 1.0 }],
-    'Northern': [{ n: 'Renewables', s: .5, f: 1.03 }, { n: 'Commercial', s: .5, f: .98 }],
-    'National Programs': [{ n: 'Data Centers', s: .65, f: 1.04 }, { n: 'Renewables', s: .35, f: 1.0 }]
+    'Southwest': [{ n: 'Renewables', s: .30, f: 1.03 }, { n: 'Water', s: .25, f: .97 }, { n: 'Mission Critical', s: .45, f: 1.02 }],
+    'Central': [{ n: 'Renewables', s: .25, f: .99 }, { n: 'Water', s: .30, f: 1.0 }, { n: 'Mission Critical', s: .45, f: .98 }],
+    'Southern': [{ n: 'Renewables', s: .30, f: .97 }, { n: 'Water', s: .35, f: 1.0 }, { n: 'Mission Critical', s: .35, f: .96 }],
+    'Northern': [{ n: 'Renewables', s: .45, f: 1.03 }, { n: 'Water', s: .25, f: .98 }, { n: 'Mission Critical', s: .30, f: 1.01 }],
+    'National Programs': [{ n: 'Renewables', s: .35, f: 1.0 }, { n: 'Water', s: .20, f: .99 }, { n: 'Mission Critical', s: .45, f: 1.04 }]
   };
   var TYPES = [{ k: 'Self-perform', w: .38, f: 1.02 }, { k: 'GC/GR', w: .62, f: .99 }];
   var GA_ACT = .096, GA_BUD = .092;
