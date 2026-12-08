@@ -20401,8 +20401,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     O1: { n: 'Equipment time utilization', k: 'p', plain: 'How much of the time equipment is out earning.', formula: 'Hours in use ÷ hours available, over the selected period. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
     O2: { n: 'Equipment financial utilization', k: 'p', plain: 'How much of what the equipment could earn at standard rates it actually earns.', formula: 'Actual revenue ÷ potential revenue if the asset were on rent at standard rates, over the selected period. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
     O3: { n: 'Professional services billable utilization', k: 'p', plain: 'Share of available hours billed to clients.', formula: 'Billable hours ÷ available hours.', cut: 'Product line × region' },
-    C1: { n: 'Respond time', k: 'd', plain: 'How long a request waits before 02S picks it up.', formula: 'Median days a delivery plan unit (DPU) spends in Draft, from request to first response.', cut: 'Pillar × product line × service center' },
-    C2: { n: 'Close time', k: 'd', plain: 'How long a request takes from submission to completion.', formula: 'Median days from request to Completed / Closed, summed across the DPU’s states.', cut: 'Pillar × product line × service center' },
+    C1: { n: 'Respond time', k: 'd', plain: 'How long a request waits before 02S picks it up.', formula: 'Median days a delivery plan unit (DPU) spends in Draft, from request to first response.', cut: 'Pillar × product line' },
+    C2: { n: 'Close time', k: 'd', plain: 'How long a request takes from submission to completion.', formula: 'Median days from request to Completed / Closed, summed across the DPU’s states.', cut: 'Pillar × product line' },
     K1: { n: 'Cost to date', k: 'm', plain: 'Total cost of delivering the revenue earned so far.', formula: 'Revenue − operating profit, including allocated G&A.', cut: 'Pillar × product line × region × business unit' },
     K2: { n: 'Profit to date', k: 'm', plain: 'Operating profit after overhead so far this year.', formula: 'Gross margin − allocated G&A, using the overhead method set for each line in Settings.', cut: 'Pillar × product line × region × business unit' },
     K3: { n: 'Full-year cost outlook', k: 'm', plain: 'Where cost ends the year, given each line’s forecast and cost-to-complete method.', formula: 'Full-year revenue outlook − full-year profit outlook.', cut: 'Pillar × product line × region × business unit' },
@@ -20434,13 +20434,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     overview: ['period', 'view', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     financial: ['period', 'view', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
     demand: ['period', 'region', 'bu', 'pillar', 'pl', 'tier'],
-    operational: ['period', 'region', 'sc', 'pillar', 'pl'],
-    service: ['period', 'region', 'sc', 'pillar', 'pl']
+    operational: ['period', 'region', 'pillar', 'pl'],
+    service: ['period', 'region', 'pillar', 'pl']
   };
   var WHY = {
     'demand.compare': 'Measured against AOP sales goals', 'demand.ptype': 'Not split by project type',
-    'service.compare': 'No service targets yet', 'service.bu': 'Tracked by service center', 'service.ptype': 'Not split by project type',
-    'operational.compare': 'Measured against pillar targets', 'operational.bu': 'Tracked by service center', 'operational.ptype': 'Not split by project type'
+    'service.compare': 'No service targets yet', 'service.bu': 'Not tracked by business unit', 'service.ptype': 'Not split by project type',
+    'operational.compare': 'Measured against pillar targets', 'operational.bu': 'Not tracked by business unit', 'operational.ptype': 'Not split by project type'
   };
   var FLT_LABEL = { period: 'Period', view: 'View', compare: 'Compare against', region: 'Region / NP', bu: 'Business unit', pillar: 'Pillar', pl: 'Product line', ptype: 'Project type', sc: 'Service center', tier: 'Pursuit tier' };
   var FLT_ORDER = ['period', 'view', 'compare', 'region', 'sc', 'bu', 'pillar', 'pl', 'ptype', 'tier'];
