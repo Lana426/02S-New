@@ -20417,7 +20417,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     O6: { n: 'Projected utilization, next 4 weeks', k: 'p', plain: 'Where utilization is likely to land once expected work is added to what is committed.', formula: '(Committed hours + probability-weighted hours from open quotes and execution plans) ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
     O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), over the selected period.', cut: 'Asset type' },
     F7: { n: '02S growth vs McCarthy growth', k: 'p', plain: 'How fast 02S revenue is growing compared with McCarthy’s overall revenue, and what share of McCarthy revenue 02S represents.', formula: '02S revenue growth vs prior year − McCarthy revenue growth vs prior year, same period. Also shows 02S revenue ÷ McCarthy revenue and how that share moved, and the same growth gap against McCarthy self-perform civil. Shows how they move together, not what causes it.', cut: 'Region × business unit × pillar × product line' },
-    F8: { n: 'Weekly pace vs year-end projection', k: 'm', plain: 'Whether weekly revenue is running ahead of or behind the pace needed to land the year-end projection, and the weekly rate needed from here.', formula: 'Required per week = full-year AOP, phased by plan seasonality, per week. Ahead/behind pace YTD = the sum of (actual − required) over every week so far. Weekly rate needed = (full-year AOP − actuals YTD) ÷ weeks remaining. Example: 2 weeks ago −$0.2M, 1 week ago +$0.3M, this week on pace gives +$0.1M ahead of pace, about +$0.033M per week on average. Actuals use nightly charges, not the 28-day equipment invoice.', cut: 'Pillar × product line × region × business unit' },
+    F8: { n: 'Weekly pace vs year-end projection', k: 'm', plain: 'Whether weekly revenue is running ahead of or behind the pace needed to land the year-end projection, and the weekly rate needed from here.', formula: 'Required per week = full-year AOP, phased by plan seasonality, per week. Ahead/behind pace YTD = the sum of (actual − required) over every week so far. Weekly rate needed = (full-year AOP − actuals YTD) ÷ weeks remaining. Example: 2 weeks ago −$0.2M, 1 week ago +$0.3M, this week on pace gives +$0.1M ahead of pace, about +$0.033M per week on average. Actuals use nightly charges, not the 28-day equipment invoice. In this wireframe the weekly figures are derived from monthly actuals.', cut: 'Pillar × product line × region × business unit' },
     X1: { n: 'CapEx remaining', k: 'm', plain: 'How much of this year’s CapEx budget has not been spent yet.', formula: 'CapEx budget (loaded manually) − YTD actual CapEx (loaded from CMiC). Calculated in Control Tower.', cut: 'Total 02S in v1. Drilldowns follow once the detailed CapEx categories are received.' },
     O4: { n: '02S Utilization Index', k: 'i', plain: 'How hard each pillar’s people and assets work against its target.', formula: 'Utilization ÷ pillar target, averaged across pillars. 100 = on target.', cut: 'Pillar' }
   };
@@ -20965,7 +20965,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function capexBlock() {
     var C = capexData();
     var h = '<section class="ct3-blk" id="ct3-capex"><header><div><h2>CapEx</h2><div class="ct3-q">CapEx budget against year-to-date actual · total 02S</div></div></header>';
-    h += '<div class="ct3-tiles ct3-t4">' + ptile('CapEx budget', fm(C.budget), 'full year', '', 'Manual load') + ptile('YTD actual', fm(C.ytd), fp(C.used, 0) + ' of budget spent', '', 'CMiC') + tile('X1', fm(C.remaining), fp(1 - C.used, 0) + ' of budget left', '', '', 'Calculated') + ptile('Spent so far', fp(C.used, 0), 'of the full-year budget', '', 'Calculated') + '</div>';
+    h += '<div class="ct3-tiles">' + ptile('CapEx budget', fm(C.budget), 'full year', '', 'Manual load') + ptile('YTD actual', fm(C.ytd), fp(C.used, 0) + ' of budget spent', '', 'CMiC') + tile('X1', fm(C.remaining), fp(1 - C.used, 0) + ' of budget left', '', '', 'Calculated') + '</div>';
     h += barRow('YTD actual', 'of ' + fm(C.budget) + ' budget', C.used, null, fm(C.ytd), 'ct3-fn');
     return h + '<div class="ct3-fn2">Filters do not apply to CapEx. Drilldowns will be added once the detailed categories are received.</div></section>';
   }
@@ -20975,7 +20975,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     for (i = 1; i < 4; i++) { var pr = R[i - 1], m = pr.m * (1 + gM[i - 1]), sh = Math.max(.001, pr.sh + G.dShare * (i === 1 ? 1 : .8)); R.push({ m: m, sh: sh, rev: m * sh }); }
     var th = '<thead><tr><th></th>' + yrs.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead>';
     var h = '<section class="ct3-blk"><header><div><h2>Three-year look ahead</h2><div class="ct3-q">Revenue forecast for FY27 to FY29 · based on current opportunities and 02S’s share of projected McCarthy revenue</div></div></header>';
-    h += '<div class="ct3-tw"><table class="ct3-t">' + th + '<tbody><tr><td>McCarthy projected revenue</td>' + R.map(function (r) { return '<td>' + fm(r.m) + '</td>'; }).join('') + '</tr><tr><td>02S share of McCarthy revenue</td>' + R.map(function (r) { return '<td>' + fp(r.sh, 2) + '</td>'; }).join('') + '</tr><tr class="ct3-tot"><td><b>02S forecast revenue</b></td>' + R.map(function (r) { return '<td><b>' + fm(r.rev) + '</b></td>'; }).join('') + '</tr><tr><td>Growth vs prior year</td>' + R.map(function (r, k) { return '<td class="' + (k ? tone(r.rev - R[k - 1].rev) : '') + '">' + (k ? fsp(R[k - 1].rev ? r.rev / R[k - 1].rev - 1 : 0) : '–') + '</td>'; }).join('') + '</tr><tr><td>Of which backed by current opportunities</td>' + R.map(function (r, k) { return '<td>' + (k ? fm(r.rev * backed[k]) + '<small>' + fp(backed[k], 0) + ' of forecast</small>' : '–') + '</td>'; }).join('') + '</tr></tbody></table></div>';
+    h += '<div class="ct3-tw"><table class="ct3-t">' + th + '<tbody><tr><td>Assumed McCarthy revenue growth</td><td>–</td>' + gM.map(function (g) { return '<td>' + fsp(g) + '</td>'; }).join('') + '</tr><tr><td>McCarthy projected revenue</td>' + R.map(function (r) { return '<td>' + fm(r.m) + '</td>'; }).join('') + '</tr><tr><td>02S share of McCarthy revenue</td>' + R.map(function (r) { return '<td>' + fp(r.sh, 2) + '</td>'; }).join('') + '</tr><tr class="ct3-tot"><td><b>02S forecast revenue</b></td>' + R.map(function (r) { return '<td><b>' + fm(r.rev) + '</b></td>'; }).join('') + '</tr><tr><td>Growth vs prior year</td>' + R.map(function (r, k) { return '<td class="' + (k ? tone(r.rev - R[k - 1].rev) : '') + '">' + (k ? fsp(R[k - 1].rev ? r.rev / R[k - 1].rev - 1 : 0) : '–') + '</td>'; }).join('') + '</tr><tr><td>Of which backed by current opportunities</td>' + R.map(function (r, k) { return '<td>' + (k ? fm(r.rev * backed[k]) + '<small>' + fp(backed[k], 0) + ' of forecast</small>' : '–') + '</td>'; }).join('') + '</tr></tbody></table></div>';
     var pl = PILLARS.filter(function (p) { return CT3.f.pillar === 'All' || CT3.f.pillar === p.k; }), raw = pl.map(function (p) { var b = ct3Out(baseO({ pillar: p.k, pl: 'All' })).out; return R.map(function (r, k) { return b * (R[0].rev ? r.rev / R[0].rev : 1) * (1 + .03 * k * Math.sin(hsh(p.k))); }); }), tot = R.map(function (r, k) { return raw.reduce(function (a, x) { return a + x[k]; }, 0); });
     h += '<div class="ct3-ct" style="margin-top:14px">By pillar</div><div class="ct3-tw"><table class="ct3-t">' + th + '<tbody>' + pl.map(function (p, j) { return '<tr><td><b>' + escH(p.k) + '</b></td>' + R.map(function (r, k) { return '<td>' + fm(tot[k] ? raw[j][k] * r.rev / tot[k] : 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     return h + warnLine('Illustrative. The McCarthy revenue projection and the 02S share path are placeholders. The method (current opportunities plus 02S’s share of projected McCarthy revenue) is to be confirmed.') + '</section>';
@@ -21566,6 +21566,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var m = $e('ct3-main'); if (!m) return;
     var y = window.scrollY;
     m.innerHTML = (CT3.screen === 'settings' ? '' : filterBar()) + (SCREENS_FN[CT3.screen] || scOverview)();
+    ct3Decorate(m);
     var rl = $e('ct3-role'); if (rl) rl.value = CT3.role;
     document.querySelectorAll('#ctApp .sb-item[data-screen="settings"]').forEach(function (b) { b.style.display = CT3.role === 'admin' ? '' : 'none'; });
     document.querySelectorAll('#ctApp .sb-item').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-screen') === CT3.screen); });
@@ -21588,6 +21589,93 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var d = CT3.view, map = { pillar: 'pillar', pl: 'pl', region: 'region', bu: 'bu', ptype: 'ptype' };
     ct3Set(map[d], name); CT3.view = DIM_NEXT[d]; ct3Render();
   }
+  var INFO = {
+    'Weekly scorecard': ['Weekly scorecard', 'Whether weekly revenue is running ahead of or behind the pace that lands the year-end projection.', 'Required per week = this month’s AOP ÷ weeks in the month. Actual this week = actual revenue pace for the latest weeks. Ahead/behind pace YTD = YTD actual − AOP to date (the sum of every weekly gap). Weekly rate needed = (full-year AOP − YTD actual) ÷ weeks left (about 9).', 'Placeholder. Weekly figures are derived from monthly actuals until weekly charge data is connected. Real weekly actuals should use nightly and daily charges, not the 28-day equipment invoice. In v1 the year-end projection is the FY26 AOP.'],
+    'Required per week': ['Required per week', 'The weekly revenue needed to stay on pace with the year-end projection.', 'This month’s AOP revenue ÷ weeks in the month.', 'AOP is loaded manually in v1.'],
+    'Actual this week': ['Actual this week', 'Revenue earned in the latest week.', 'Latest weekly revenue pace, compared with the required per week.', 'Placeholder, derived from monthly actuals.'],
+    'Weekly rate needed': ['Weekly rate needed', 'What each remaining week must deliver to land the year-end projection.', '(Full-year AOP − YTD actual) ÷ weeks left.', 'Weeks left counted from the end of October (about 9).'],
+    '2 weeks ago': ['Weekly gap', 'How far that week was from the required weekly pace.', 'Actual that week − required per week.', 'Placeholder, derived from monthly actuals.'],
+    '1 week ago': 'alias:2 weeks ago',
+    'This week': 'alias:2 weeks ago',
+    'Average per week, YTD': ['Average per week, YTD', 'The average weekly gap to pace over the year so far.', 'Ahead/behind pace YTD ÷ weeks elapsed (about 43).', 'Placeholder, derived from monthly actuals.'],
+    'CapEx': ['CapEx', 'How much of this year’s CapEx budget has been spent.', 'Remaining = CapEx budget − YTD actual. Spent = YTD actual ÷ budget.', 'Budget is loaded manually (purchase authorization form). YTD actual is loaded from CMiC. Remaining is calculated in Control Tower. Total 02S only; detailed categories are pending. Figures are placeholders.'],
+    'CapEx budget': ['CapEx budget', 'The CapEx set for the year.', 'Loaded as entered. Not calculated.', 'Manual load in v1. Placeholder figure.'],
+    'YTD actual': ['YTD actual CapEx', 'CapEx spent so far this year.', 'Sum of CapEx postings year to date.', 'Loaded from CMiC. Placeholder figure.'],
+    'Three-year look ahead': ['Three-year look ahead', 'Where 02S revenue could be in FY27 to FY29.', 'McCarthy projected revenue = prior year × (1 + assumed McCarthy growth). 02S share = prior year share + the recent change in share (all of it in FY27, 80% after). 02S forecast = McCarthy projected revenue × 02S share. Backed by opportunities = forecast × the share assumed to be covered by today’s opportunities (71%, 44%, 23%). By pillar = each pillar’s FY26 outlook carried along the total path, scaled so pillars add to the total.', 'Placeholder. McCarthy FY26 revenue ($7.2B), the McCarthy growth rates (4.8%, 4.5%, 4.2%) and the opportunity-backed shares are assumptions, not client data. They need McCarthy’s own revenue projection and opportunity values with expected close dates. The method is to be confirmed.'],
+    'Plan coverage': ['Plan coverage', 'How much of the opportunity dollars is detailed in execution plans, and what each product line’s forecast and profit rest on.', 'Detailed = execution plan $. Remainder = opportunity $ − execution plan $. Coverage = execution plan $ ÷ opportunity $. Forecast = plan $ for the detailed part + the remainder from the opportunity, so nothing is counted twice. Profit uses plan margin for the detailed part and blended historical rates for the rest. Product lines with under 6% coverage stay on the opportunity (illustrative cut-off).', 'Execution plans are a pilot that started Oct 29, so coverage is low. Dollars are placeholders.'],
+    'Opportunity $': ['Opportunity $', 'All opportunity dollars in the book.', 'Sum of opportunity value, no time horizon.', 'Placeholder figures.'],
+    'Detailed in EPs': ['Detailed in EPs', 'Opportunity dollars already carried into an execution plan.', 'Sum of execution plan $.', 'Execution plans pilot, live since Oct 29.'],
+    'Remainder, not yet detailed': ['Remainder, not yet detailed', 'Opportunity dollars with no execution plan yet.', 'Opportunity $ − execution plan $.', ''],
+    'Lifecycle timers': ['Lifecycle timers', 'Average days between two events, showing where work stalls.', 'Average days from event A to event B, weighted by each pillar’s plan revenue. Estimate requested → delivered is the same as the close time on Service.', 'Illustrative. Needs the bell-ring, budget-conversion and fulfillment dates tied to each opportunity.'],
+    'Feedback themes': ['Feedback themes', 'The top themes in feedback submitted through the Customer Portal, with NPS and ease-of-interaction scores.', 'Theme share = comments in the theme ÷ all comments (filterable by product line). NPS = % promoters − % detractors. Ease of interaction = average score.', 'Illustrative. Depends on the client feedback tool (CFT), which is planned. Tool, launch date and data source are to be confirmed.'],
+    'NPS': ['NPS', 'How likely users are to recommend 02S.', '% promoters − % detractors from the client feedback tool.', 'Awaiting the client feedback tool (CFT).'],
+    'Ease of interaction': ['Ease of interaction', 'How easy users find working with 02S.', 'Average ease score from the client feedback tool.', 'Awaiting the client feedback tool (CFT).'],
+    'More utilization views': ['More utilization views', 'Utilization for pillars beyond equipment and professional services.', 'Same approach as today: hours in use ÷ hours available, against a target.', 'Waiting for the utilization data for Prefab, Logistics and Procurement.'],
+    '02S Utilization Index': 'MET:O4',
+    'Equipment utilization, next 4 weeks': 'MET:O5',
+    'Owned vs rented': 'MET:O7',
+    'Equipment': ['Equipment', 'How hard equipment works, by asset type.', 'Time utilization = hours in use ÷ hours available. Financial utilization = actual revenue ÷ revenue at standard rates.', 'Yard Hub and CMiC. Placeholder figures.'],
+    'Professional services': ['Professional services', 'Billable utilization by product line.', 'Billable hours ÷ available hours, against the target.', 'SuccessFactors and CMiC timesheets. Placeholder figures.'],
+    'By asset type': ['By asset type', 'Committed and projected utilization over the next 4 weeks, by asset type.', 'Committed = hours on confirmed orders ÷ hours available. Projected = committed + probability-weighted open quotes and plans.', 'Projected only counts opportunities with an execution plan, so it is a lower bound.'],
+    'Professional services, next 4 weeks': ['Professional services, next 4 weeks', 'Committed and projected billable utilization.', 'Committed = hours on approved execution plans ÷ available hours. Projected adds planned work still pending.', 'Based on the execution plan pilot.'],
+    'Conversion by tier': ['Conversion by tier', 'How well each pursuit tier converts to sold work.', 'Planned = estimated pipeline for the tier (1.3 × full-year AOP, split 55 / 30 / 15 across tiers). Sold = planned × tier conversion. Conversion = sold ÷ planned.', 'Placeholder. Pursuit tiers and planned sales are not loaded yet.'],
+    'Attach rate by pillar': 'MET:D3',
+    '02S vs McCarthy growth': 'MET:F7',
+    'Opportunity to execution plan': ['Opportunity to execution plan', 'How many opportunity dollars carry through to an execution plan.', 'Conversion = plan $ ÷ opportunity $. Tied to CMiC = opportunity $ with a job ÷ opportunity $. Has a plan = plan $ ÷ tied $.', 'Opportunities have no time horizon. Execution plans are a pilot.'],
+    'Why opportunity $ does not become plan $': ['Why opportunity $ does not become plan $', 'Where opportunity dollars drop out before reaching a plan.', 'No job link = opportunity − tied. No EP yet = tied − plan at estimate − other. Other = lost, dropped, reduced or stalled (assumed 16% of tied). Below estimate = plans came in below the estimate (assumed 12%).', 'The “Other” and “Below estimate” steps are placeholders. A reason field is needed in the opportunity module.'],
+    'demand|By pillar and product line': ['By pillar and product line', 'Dollars and counts for each pillar and product line.', 'With EP = plan $. Billed = share of sold work billed (assumed 58%). Gap = opportunity − plan. Aging = days sold work has waited with no plan.', 'Billed share and aging are placeholders.'],
+    'By region and project': 'alias:demand|By pillar and product line',
+    'Historical accuracy': ['Historical accuracy', 'How close estimates and plans were to what was finally billed, for closed work.', 'Estimate error = median (opportunity estimate − final plan) ÷ final plan. Plan error = median (final plan − final billed) ÷ final billed. Positive means too high.', 'Concluded plans only; few exist before the Oct 29 pilot, so results are limited.'],
+    'Days in each state': ['Days in each state', 'Where a delivery plan unit (DPU) spends its time.', 'Median days in each state across DPUs.', 'Execution plans and billings.'],
+    'Close time by month': 'MET:C2',
+    'From plan to outlook': ['From plan to outlook', 'Why the full-year outlook differs from AOP.', 'Plan + year to date vs plan + remaining months at run rate vs plan (run-rate lines) + remaining months by % complete vs plan (job-based lines) = outlook.', 'Uses the forecast method set per product line in Settings.'],
+    'financial|By pillar': ['By pillar', 'The headline numbers for each pillar. Pick a row to drill in.', 'Revenue, comparison and gap as above. Gross margin = (revenue − direct cost) ÷ revenue. Op. profit = margin after allocated overhead. FY outlook as in the Outlook tab.', 'Profit basis: blended historical rates.'],
+    'financial|By product line': 'alias:financial|By pillar',
+    'financial|By region': 'alias:financial|By pillar',
+    'financial|By business unit': 'alias:financial|By pillar',
+    'financial|By project type': 'alias:financial|By pillar',
+    'service|By pillar': ['By pillar', 'Cycle times for each pillar.', 'Respond = median days in Draft. Close = median days from request to closed.', 'DPUs under 250 are flagged as limited.'],
+    'settings|By pillar and product line': ['By pillar and product line', 'How each number is built for every product line.', 'Revenue forecast method, cost-to-complete method and overhead allocation, set per line. Full-year revenue and profit show the effect.', 'Assumed to be set by pillar leads; to confirm with the client.'],
+    'What this does to the numbers': ['What this does to the numbers', 'The effect of unsaved settings on the headline numbers.', 'As saved vs as set here, across all regions and pillars.', ''],
+    'Execution plans: then vs now': ['Execution plans: then vs now', 'How execution plans changed against a snapshot or their baseline.', 'Plan $ then = value in the chosen snapshot, or the baseline (what the plan said when bell-rung). Plan $ now = live value. Change = now − then.', 'Illustrative. Snapshots keep full execution plan data.'],
+    'Plans compared': ['Plans compared', 'How many execution plans are being compared with their baseline.', 'Count of plans in the list below.', 'Baseline = what a plan said when it was bell-rung.'],
+    'Added': ['Added', 'Plans that did not exist in the chosen snapshot.', 'Plans in the live view but not in the snapshot.', ''],
+    'Changed': ['Changed', 'Plans whose dollars or dates moved.', 'Plans where plan $ or end date differs from the snapshot or baseline.', ''],
+    'Concluded or removed': ['Concluded or removed', 'Plans that have finished or been taken out.', 'Plans marked concluded, plus plans in the snapshot that are no longer live.', ''],
+    'Net plan $ change': ['Net plan $ change', 'The total movement in plan dollars.', 'Sum of (plan $ now − plan $ then) across the plans below.', ''],
+    'Prefab': 'alias:More utilization views', 'Logistics': 'alias:More utilization views', 'Procurement': 'alias:More utilization views',
+    'Every execution plan': ['Every execution plan', 'The individual plans behind the summary.', 'Same columns as the summary, one row per plan.', ''],
+    'Full-year profit outlook': 'MET:K4',
+    'Operating margin, year to date': 'MET:F3',
+    'Full-year revenue outlook': 'MET:F4',
+    '02S revenue growth': ['02S revenue growth', 'How fast 02S revenue grew against the same period last year.', '02S revenue ÷ prior-year 02S revenue − 1.', 'Prior-year base is a placeholder.'],
+    'McCarthy revenue growth': ['McCarthy revenue growth', 'How fast McCarthy revenue grew against the same period last year.', 'McCarthy revenue ÷ prior-year McCarthy revenue − 1.', 'Placeholder until McCarthy job revenue (CMiC) and a prior-year base are loaded.'],
+    'McCarthy self-perform civil growth': ['McCarthy self-perform civil growth', 'Growth of McCarthy’s self-perform civil work.', 'Self-perform civil revenue ÷ prior year − 1. Self-perform civil is taken as 18% of McCarthy revenue.', 'Placeholder until self-perform civil jobs can be identified in CMiC.'],
+    '02S vs self-perform civil': ['02S vs self-perform civil', 'Whether 02S grows faster than McCarthy self-perform civil.', '02S growth − McCarthy self-perform civil growth, in percentage points.', 'Placeholder, as above.'],
+    '02S share of McCarthy revenue': ['02S share of McCarthy revenue', 'How much of McCarthy revenue is 02S.', '02S revenue ÷ McCarthy revenue. Change = this share − the share a year ago.', 'Placeholder McCarthy revenue.'],
+    'How are we performing year to date?': ['Year to date', 'Revenue earned so far against the comparison (plan by default), with cost and profit.', 'Revenue vs comparison = actual ÷ comparison − 1. Cost = revenue − profit. Profit = gross margin − allocated overhead.', ''],
+    'Where are we heading?': ['Where are we heading?', 'The full-year revenue outlook against AOP, with cost and profit.', 'Year to date + remaining months, each product line forecast by its method (see Settings).', ''],
+    'Are we on pace for year end?': 'MET:F8',
+    'How much CapEx have we spent?': 'MET:X1',
+    'Are we utilized as expected?': 'MET:O4',
+    'Are we turning requests around quickly?': 'MET:C2',
+    'Are opportunities tied to execution plans?': ['Opportunities and execution plans', 'How many opportunities are tied to a CMiC job and how many have an execution plan.', 'Tied = opportunity $ with a CMiC job ÷ opportunity $. Has a plan = plan $ ÷ tied $. Sold vs planned gap = sold value − plan value.', 'Execution plans are a pilot.'],
+    'Is 02S growing with McCarthy?': 'MET:F7'
+  };
+  function infoKey(text) { var k = CT3.screen + '|' + text; if (INFO[k]) return k; return INFO[text] ? text : null; }
+  function ct3Blk(key) {
+    var x = INFO[key]; if (typeof x === 'string' && x.indexOf('alias:') === 0) x = INFO[x.slice(6)];
+    if (typeof x === 'string' && x.indexOf('MET:') === 0) { ct3Info(x.slice(4)); return; }
+    if (!x) return;
+    openModal(x[0], '<div class="ct3-mi"><p>' + escH(x[1]) + '</p><h4>Calculation</h4><p>' + escH(x[2]) + '</p>' + (x[3] ? '<h4>Data</h4><p>' + escH(x[3]) + '</p>' : '') + '</div>');
+  }
+  function ct3Decorate(m) {
+    function btn(k, tag) { var b = document.createElement(tag || 'button'); b.className = 'ct3-i'; b.title = 'Definition'; b.textContent = 'ⓘ'; b.setAttribute('data-ik', k); b.setAttribute('onclick', 'event.stopPropagation();ct3Blk(this.getAttribute(\'data-ik\'))'); if (tag) b.setAttribute('role', 'button'); return b; }
+    [].forEach.call(m.querySelectorAll('.ct3-blk > header h2'), function (h) { if (h.querySelector('.ct3-i')) return; var t = (h.firstChild ? h.firstChild.textContent : '').trim(), k = infoKey(t); if (k) { var b = btn(k); b.style.marginLeft = '6px'; h.appendChild(b); } });
+    [].forEach.call(m.querySelectorAll('.ct3-tile .ct3-tl'), function (l) { if (l.querySelector('.ct3-i')) return; var sp = l.querySelector('span'), k = sp ? infoKey(sp.textContent.trim()) : null; if (k) { var cam = l.querySelector('.ct3-cam'), b = btn(k); if (cam) l.insertBefore(b, cam); else l.appendChild(b); } });
+    [].forEach.call(m.querySelectorAll('.ct3-qc .ct3-qq'), function (q) { var k = infoKey(q.textContent.trim()); if (k) { var b = btn(k, 'span'); b.style.marginLeft = '6px'; q.appendChild(b); } });
+  }
+  window.ct3Blk = ct3Blk;
   function ct3Info(id) {
     var m = MET[id];
     openModal(m.n, '<div class="ct3-mi"><p>' + escH(m.plain) + '</p><h4>Calculation</h4><p>' + escH(m.formula) + '</p><h4>Cut by</h4><p>' + escH(m.cut) + '</p></div>');
