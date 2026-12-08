@@ -20907,8 +20907,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   window.ct3GvmExp = function (k) { CT3.gexp[k] = !CT3.gexp[k]; ct3Render(); };
   function goSec(screen, id) { window.ctNav(screen); var e = $e(id); if (e) { var y = e.getBoundingClientRect().top + window.scrollY - 90; window.scrollTo(0, Math.max(0, y)); } }
   window.ct3GoGvm = function () { CT3.dtab = 'grow'; goSec('demand', 'ct3-gvm'); };
-  window.ct3GoWsc = function () { goSec('financial', 'ct3-wsc'); };
-  window.ct3GoCapex = function () { goSec('financial', 'ct3-capex'); };
+  window.ct3GoWsc = function () { CT3.ftab = 'wsc'; goSec('financial', 'ct3-wsc'); };
+  window.ct3GoCapex = function () { CT3.ftab = 'capex'; goSec('financial', 'ct3-capex'); };
   window.ct3WscExp = function (k) { CT3.wexp[k] = !CT3.wexp[k]; ct3Render(); };
   function groupList(dim) {
     var f = CT3.f, out = [], seen = {};
@@ -21090,15 +21090,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function scFinancial() {
     var S = ct3Sum(baseO()), O = ct3Out(baseO()), K3p = O.gmOut - O.ga, cn = cmpName(CT3.f), ct = CT3.f.compare === 'aop' ? 'target' : cn;
     var h = head('financial', 'Financial', 'Plan to date and full-year outlook', '<button class="btn btn-ghost btn-sm" onclick="ct3Copy()">Copy as table</button>');
-    h += '<div class="ct3-ct">Year to date</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs ' + cn, tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + '</div>';
-    h += '<div class="ct3-ct">Full-year outlook<span class="ct3-sp"></span>' + methodTags() + '</div><div class="ct3-tiles">' + tile('F4', fm(O.out), 'Run rate ' + fm(O.rr) + '/mo', '') + tile('K3', fm(O.out - K3p), fp(1 - O.gmP) + ' of revenue direct', '') + tile('K4', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin', '') + '</div>';
-    h += '<div class="ct3-ct">Margin and plan gap</div><div class="ct3-tiles ct3-t4">' + tile('F2', fp(S.gmP), fbps(S.gmP - S.gmT) + ' vs ' + ct, tone(S.gmP - S.gmT)) + tile('F3', fp(S.opP), fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + tile('F5', fm(O.gmOut), fp(O.gmP) + ' margin', '') + tile('F6', fsm(O.gap), fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap)) + '</div>';
-    h += wscBlock();
-    h += capexBlock();
-    h += lookBlock();
-    h += bridgeBlock();
-    h += '<section class="ct3-blk"><header><div><h2>By ' + DIM_NAME[CT3.view].toLowerCase() + '</h2></div><span class="ct3-sp"></span>' + seg('view', [['pillar', 'Pillar'], ['pl', 'Product line'], ['region', 'Region'], ['bu', 'Business unit'], ['ptype', 'Project type']], CT3.view) + '</header>' + finTable(CT3.view) + '</section>';
-    return h;
+    var sS = '';
+    h += '<div class="ct3-stt">' + [['sum', 'Summary'], ['wsc', 'Weekly scorecard'], ['out', 'Outlook'], ['capex', 'CapEx']].map(function (t) { return '<button class="' + ((CT3.ftab || 'sum') === t[0] ? 'on' : '') + '" onclick="ct3Pref(\'ftab\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+    sS += '<div class="ct3-ct">Year to date</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs ' + cn, tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + '</div>';
+    sS += '<div class="ct3-ct">Full-year outlook<span class="ct3-sp"></span>' + methodTags() + '</div><div class="ct3-tiles">' + tile('F4', fm(O.out), 'Run rate ' + fm(O.rr) + '/mo', '') + tile('K3', fm(O.out - K3p), fp(1 - O.gmP) + ' of revenue direct', '') + tile('K4', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin', '') + '</div>';
+    sS += '<div class="ct3-ct">Margin and plan gap</div><div class="ct3-tiles ct3-t4">' + tile('F2', fp(S.gmP), fbps(S.gmP - S.gmT) + ' vs ' + ct, tone(S.gmP - S.gmT)) + tile('F3', fp(S.opP), fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + tile('F5', fm(O.gmOut), fp(O.gmP) + ' margin', '') + tile('F6', fsm(O.gap), fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap)) + '</div>';
+    sS += '<section class="ct3-blk"><header><div><h2>By ' + DIM_NAME[CT3.view].toLowerCase() + '</h2></div><span class="ct3-sp"></span>' + seg('view', [['pillar', 'Pillar'], ['pl', 'Product line'], ['region', 'Region'], ['bu', 'Business unit'], ['ptype', 'Project type']], CT3.view) + '</header>' + finTable(CT3.view) + '</section>';
+    return h + { sum: sS, wsc: wscBlock(), out: bridgeBlock() + lookBlock(), capex: capexBlock() }[CT3.ftab || 'sum'];
   }
   function finTable(dim) {
     var rows = groupList(dim), tot = ct3Sum(baseO()), totO = ct3Out(baseO()), cn = cmpName(CT3.f), cnH = cn.charAt(0).toUpperCase() + cn.slice(1), ct = CT3.f.compare === 'aop' ? 'target' : cn;
