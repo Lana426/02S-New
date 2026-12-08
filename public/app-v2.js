@@ -20353,7 +20353,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function basisCounts(c, f) { var r = { b: 0, c: 0 }; PLS.forEach(function (p) { if (f && f.pillar && f.pillar !== 'All' && p.pillar !== f.pillar) return; if (f && f.pl && f.pl !== 'All' && p.n !== f.pl) return; r[basisOf(p, c)]++; }); return r; }
   function cfgLabel(c) { var n = basisCounts(c), oh = PLS.filter(function (p) { return lineCfg(p, c).oh === 'rev'; }).length; return 'Run rate on ' + n.b + ' lines · % complete on ' + n.c + ' lines · Overhead on ' + oh + ' of ' + PLS.length + ' lines' + (nOv(c) ? ' · ' + nOv(c) + ' changes from default' : ''); }
   var PLT = null, OHC = {};
-  function plTot() { if (!PLT) { PLT = {}; PLS.forEach(function (p) { var a = ct3Agg({ pl: p.n }), r = 0, ap = 0, g = 0, ga = 0, i; for (i = 0; i < YTD; i++) { r += a.act[i]; ap += a.aop[i]; g += a.gm[i]; ga += a.gmA[i]; } PLT[p.n] = { act: r, aop: ap, gm: g, gmA: ga }; }); } return PLT; }
+  function plTot() { if (!PLT) { var svf = CT3.f; CT3.f = DEF_F; PLT = {}; PLS.forEach(function (p) { var a = ct3Agg({ pl: p.n }), r = 0, ap = 0, g = 0, ga = 0, i; for (i = 0; i < YTD; i++) { r += a.act[i]; ap += a.aop[i]; g += a.gm[i]; ga += a.gmA[i]; } PLT[p.n] = { act: r, aop: ap, gm: g, gmA: ga }; }); CT3.f = svf; } return PLT; }
   function ohRates(c, kind) {
     var key = kind + PLS.map(function (p) { return lineCfg(p, c).oh; }).join('|');
     if (!OHC[key]) {
@@ -20370,6 +20370,17 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function ohAll(c) { return PLS.every(function (p) { return lineCfg(p, c).oh === 'rev'; }); }
   var PERIODS = { ytd: ['FY26 YTD (Jan–Oct)', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], q3: ['Q3 FY26', [6, 7, 8]], l3: ['Last 3 months', [7, 8, 9]], oct: ['Oct 2026', [9]] };
   var COMPARES = { aop: ['FY26 AOP', 1], py: ['Prior year', .9] };
+  /* Views: the live view, weekly snapshots (automatic, taken after costs post) and named snapshots (manual, e.g. Q2 v1). Factors are placeholders so a snapshot reads slightly behind live. */
+  var VIEWS = { live: ['Live view', 1, 'Nov 20'], w1: ['Weekly · Nov 13', .992, 'Nov 13'], w2: ['Weekly · Nov 6', .984, 'Nov 6'], w3: ['Weekly · Oct 30', .975, 'Oct 30'], q1: ['Named · Q1 v1', .90, 'Apr 8'], q2: ['Named · Q2 v1', .94, 'Jul 9'], q3: ['Named · Q3 v1', .999, 'Nov 24'], q4: ['Named · Q4 v1', .999, 'Nov 24'] };
+  function vKey(k) { return VIEWS[k] ? k : 'live'; }
+  function vF(k) { return VIEWS[vKey(k)][1]; }
+  function vM(k) { var x = vF(k); return x * (1 + (1 - x) * .4); }
+  function vIsSnap(k) { return !!VIEWS[k] && k !== 'live'; }
+  function vAvail(k) { return k === 'live' || k.charAt(0) === 'w' || !!snapRec('tab:financial', +k.slice(1)); }
+  function cmpIsSnap(c) { return c !== 'aop' && c !== 'py'; }
+  function cmpName(f) { var c = f.compare; if (c === 'aop') return 'plan'; if (c === 'py') return 'prior year'; if (c === 'live') return 'live view'; return VIEWS[c][0].replace('Weekly · ', '').replace('Named · ', '') + ' snapshot'; }
+  var DIM = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], WK_YTD = 304 / 7, WK_REM = 61 / 7;
+  var CAPEX = { aop: 60, aopYtd: 45, cumAct: [3.2, 7.4, 12.1, 16.9, 21.4, 26.2, 30.6, 35.0, 38.4, 41.6], cumAop: [4, 9, 14, 19, 24, 29, 34, 38.5, 42, 45] };
   var TIERS = ['Tier 1', 'Tier 2', 'Tier 3'];
   var ASSET_TYPES = [['Excavators', .71, .78], ['Telehandlers', .66, .71], ['Scissor & boom lifts', .62, .66], ['Generators & power', .58, .69], ['Light towers', .49, .58], ['Trailers & containers', .74, .81], ['Skid steers & loaders', .68, .73]];
   var SC_MOD = { 'Southwest': .04, 'Central': 0, 'Southern': -.05, 'Northern': -.02, 'National Programs': .03 };
@@ -20405,32 +20416,34 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     O5: { n: 'Committed utilization, next 4 weeks', k: 'p', plain: 'How much of the equipment is already spoken for over the next four weeks.', formula: 'Equipment: hours on confirmed orders and reservations ÷ hours available. Professional services: hours on approved execution plans ÷ available hours. Next 4 weeks.', cut: 'Asset type × owned vs all' },
     O6: { n: 'Projected utilization, next 4 weeks', k: 'p', plain: 'Where utilization is likely to land once expected work is added to what is committed.', formula: '(Committed hours + probability-weighted hours from open quotes and execution plans) ÷ hours available, next 4 weeks.', cut: 'Asset type × owned vs all' },
     O7: { n: 'Owned share of equipment', k: 'p', plain: 'How much of the equipment working for 02S is owned rather than rented in.', formula: 'Owned equipment hours in use ÷ all equipment hours in use (owned + rented in), over the selected period.', cut: 'Asset type' },
-    F7: { n: '02S growth vs McCarthy growth', k: 'p', plain: 'How fast 02S revenue is growing compared with McCarthy’s overall revenue, and what share of McCarthy revenue 02S represents.', formula: '02S revenue growth vs prior year − McCarthy revenue growth vs prior year, same period. Also shows 02S revenue ÷ McCarthy revenue and how that share moved. Shows how the two move together, not what causes it.', cut: 'Region × business unit × pillar × product line' },
+    F7: { n: '02S growth vs McCarthy growth', k: 'p', plain: 'How fast 02S revenue is growing compared with McCarthy’s overall revenue, and what share of McCarthy revenue 02S represents.', formula: '02S revenue growth vs prior year − McCarthy revenue growth vs prior year, same period. Also shows 02S revenue ÷ McCarthy revenue and how that share moved, and the same growth gap against McCarthy self-perform civil. Shows how they move together, not what causes it.', cut: 'Region × business unit × pillar × product line' },
+    F8: { n: 'Weekly pace vs year-end projection', k: 'm', plain: 'Whether weekly revenue is running ahead of or behind the pace needed to land the year-end projection, and the weekly rate needed from here.', formula: 'Required per week = full-year AOP, phased by plan seasonality, per week. Ahead/behind pace YTD = the sum of (actual − required) over every week so far. Weekly rate needed = (full-year AOP − actuals YTD) ÷ weeks remaining. Example: 2 weeks ago −$0.2M, 1 week ago +$0.3M, this week on pace gives +$0.1M ahead of pace, about +$0.033M per week on average. Actuals use nightly charges, not the 28-day equipment invoice.', cut: 'Pillar × product line × region × business unit' },
+    X1: { n: 'CapEx vs AOP', k: 'm', plain: 'CapEx spent so far this year against the CapEx in the annual operating plan.', formula: 'YTD actual CapEx (loaded from CMiC) − AOP CapEx to date (loaded manually). The variance is calculated in Control Tower.', cut: 'Total 02S in v1. Drilldowns follow once the detailed CapEx categories are received.' },
     O4: { n: '02S Utilization Index', k: 'i', plain: 'How hard each pillar’s people and assets work against its target.', formula: 'Utilization ÷ pillar target, averaged across pillars. 100 = on target.', cut: 'Pillar' }
   };
   var TABS = {
-    overview: { n: 'Overview', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'O1', 'O2', 'O3', 'O4', 'C1', 'C2', 'T1', 'T2', 'T3', 'F7'] },
-    financial: { n: 'Financial', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'F2', 'F3', 'F5', 'F6', 'F7'] },
-    demand: { n: 'Demand & adoption', m: ['D2', 'D3', 'T4', 'T1', 'T2', 'T3', 'T5', 'T6'] },
+    overview: { n: 'Overview', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'F8', 'X1', 'O1', 'O2', 'O3', 'O4', 'C1', 'C2', 'T1', 'T2', 'T3', 'F7'] },
+    financial: { n: 'Financial', m: ['F1', 'K1', 'K2', 'F4', 'K3', 'K4', 'F2', 'F3', 'F5', 'F6', 'F8', 'X1'] },
+    demand: { n: 'Demand & adoption', m: ['D2', 'D3', 'F7', 'T4', 'T1', 'T2', 'T3', 'T5', 'T6'] },
     operational: { n: 'Operational', m: ['O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'] },
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
-  var DEF_F = { period: 'ytd', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
-  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, gexp: {}, cs: '', cst: 'All', cpp: 'All', crg: 'All', cpg: 0, call: false, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
+  var DEF_F = { period: 'ytd', view: 'live', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
+  var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, gexp: {}, wexp: {}, cs: '', cst: 'All', cpp: 'All', crg: 'All', cpg: 0, call: false, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
-    overview: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
-    financial: ['period', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
-    demand: ['period', 'region', 'pillar', 'pl', 'tier'],
+    overview: ['period', 'view', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
+    financial: ['period', 'view', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
+    demand: ['period', 'region', 'bu', 'pillar', 'pl', 'tier'],
     operational: ['period', 'region', 'sc', 'pillar', 'pl'],
     service: ['period', 'region', 'sc', 'pillar', 'pl']
   };
   var WHY = {
-    'demand.compare': 'Measured against AOP sales goals', 'demand.bu': 'Not tracked by business unit', 'demand.ptype': 'Not split by project type',
+    'demand.compare': 'Measured against AOP sales goals', 'demand.ptype': 'Not split by project type',
     'service.compare': 'No service targets yet', 'service.bu': 'Tracked by service center', 'service.ptype': 'Not split by project type',
     'operational.compare': 'Measured against pillar targets', 'operational.bu': 'Tracked by service center', 'operational.ptype': 'Not split by project type'
   };
-  var FLT_LABEL = { period: 'Period', compare: 'Compare to', region: 'Region / NP', bu: 'Business unit', pillar: 'Pillar', pl: 'Product line', ptype: 'Project type', sc: 'Service center', tier: 'Pursuit tier' };
-  var FLT_ORDER = ['period', 'compare', 'region', 'sc', 'bu', 'pillar', 'pl', 'ptype', 'tier'];
+  var FLT_LABEL = { period: 'Period', view: 'View', compare: 'Compare against', region: 'Region / NP', bu: 'Business unit', pillar: 'Pillar', pl: 'Product line', ptype: 'Project type', sc: 'Service center', tier: 'Pursuit tier' };
+  var FLT_ORDER = ['period', 'view', 'compare', 'region', 'sc', 'bu', 'pillar', 'pl', 'ptype', 'tier'];
 
   /* ───────── helpers ───────── */
   function copy(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
@@ -20448,7 +20461,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
 
   /* ───────── aggregation ───────── */
   function ct3Agg(o) {
-    var r = { act: [], aop: [], gm: [], gmA: [] }, m;
+    var r = { act: [], aop: [], gm: [], gmA: [] }, m, vf = vF(CT3.f.view), vmr = vM(CT3.f.view) / vf;
     for (m = 0; m < 12; m++) { r.act.push(0); r.aop.push(0); r.gm.push(0); r.gmA.push(0); }
     PLS.forEach(function (p) {
       if (o.pillar && o.pillar !== 'All' && p.pillar !== o.pillar) return;
@@ -20462,7 +20475,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
             for (var mm = 0; mm < 12; mm++) {
               var aop = p.aop * g.w * b.s * t.w * SEAS[mm];
               r.aop[mm] += aop; r.gmA[mm] += aop * p.gm;
-              if (mm < YTD) { var a = aop * p.perf * g.f * b.f * t.f * (1 + .025 * Math.sin(hsh(p.n + g.k) + mm * 1.7)); r.act[mm] += a; r.gm[mm] += a * (p.gm + (p.md + g.mf) / 10000); }
+              if (mm < YTD) { var a = aop * p.perf * g.f * b.f * t.f * (1 + .025 * Math.sin(hsh(p.n + g.k) + mm * 1.7)) * vf; r.act[mm] += a; r.gm[mm] += a * (p.gm + (p.md + g.mf) / 10000) * vmr; }
             }
           });
         });
@@ -20473,11 +20486,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function sumM(arr, ms) { var s = 0; ms.forEach(function (i) { s += arr[i]; }); return s; }
   function baseO(extra) { var f = CT3.f; return mix({ region: f.region, bu: f.bu, pillar: f.pillar, pl: f.pl, ptype: f.ptype }, extra || {}); }
   function ct3Sum(o) {
-    var f = CT3.f, a = ct3Agg(o), ms = PERIODS[f.period][1], pf = COMPARES[f.compare][1];
-    var rev = sumM(a.act, ms), aop = sumM(a.aop, ms) * pf, gm = sumM(a.gm, ms), gmA = sumM(a.gmA, ms) * pf;
+    var f = CT3.f, a = ct3Agg(o), ms = PERIODS[f.period][1], cs = cmpIsSnap(f.compare), pf = cs ? 1 : COMPARES[f.compare][1], cr = cs ? vF(f.compare) / vF(f.view) : 1, cg = cs ? vM(f.compare) / vM(f.view) : 1;
+    var rev = sumM(a.act, ms), aop = cs ? rev * cr : sumM(a.aop, ms) * pf, gm = sumM(a.gm, ms), gmA = cs ? gm * cg : sumM(a.gmA, ms) * pf;
     var ga, gaB;
     if (ohAll(CT3.cfg)) { ga = rev * GA_ACT; gaB = aop * GA_BUD; }
-    else { ga = 0; gaB = 0; PLS.forEach(function (p) { if (o.pillar && o.pillar !== 'All' && p.pillar !== o.pillar) return; if (o.pl && o.pl !== 'All' && p.n !== o.pl) return; var q = ct3Agg(mix(o, { pl: p.n })); ga += sumM(q.act, ms) * ohRate(p, CT3.cfg, 'act'); gaB += sumM(q.aop, ms) * pf * ohRate(p, CT3.cfg, 'bud'); }); }
+    else { ga = 0; gaB = 0; PLS.forEach(function (p) { if (o.pillar && o.pillar !== 'All' && p.pillar !== o.pillar) return; if (o.pl && o.pl !== 'All' && p.n !== o.pl) return; var q = ct3Agg(mix(o, { pl: p.n })); ga += sumM(q.act, ms) * ohRate(p, CT3.cfg, 'act'); gaB += (cs ? sumM(q.act, ms) * cr : sumM(q.aop, ms) * pf) * ohRate(p, CT3.cfg, 'bud'); }); }
     return { rev: rev, aop: aop, gap: rev - aop, gm: gm, gmP: rev ? gm / rev : 0, gmT: aop ? gmA / aop : 0, op: gm - ga, opP: rev ? (gm - ga) / rev : 0, opT: aop ? (gmA - gaB) / aop : 0 };
   }
   function outCore(s, M, C, ytd, ytdGm, B) {
@@ -20677,6 +20690,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       if (id === 'F1' || id === 'F2' || id === 'F3') { S = ct3Sum(baseO()); v = id === 'F1' ? S.rev : id === 'F2' ? S.gmP : S.opP; }
       else if (id === 'F4' || id === 'F5' || id === 'F6') { O = ct3Out(baseO()); v = id === 'F4' ? O.out : id === 'F5' ? O.gmOut : O.gap; }
       else if (id === 'F7') v = gvmData(baseO()).gap;
+      else if (id === 'F8') v = wkData(baseO()).cum;
+      else if (id === 'X1') v = capexData().variance;
       else if (id === 'D2') { P = pipe(baseO()); v = P.sold / P.planned; }
       else if (id === 'D3') v = attach(baseO());
       else if (id === 'C1' || id === 'C2') { var sd = svcData(f); v = id === 'C1' ? sd.respond : sd.close; }
@@ -20694,7 +20709,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     } finally { CT3.f = save; }
     return v;
   }
-  function fmtv(id, v) { var k = MET[id].k; if (id === 'T1') return fp(v, 0); if (id === 'F7') return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp'; if (k === 'd') return v.toFixed(1) + ' d'; return k === 'm' ? (id === 'F6' ? fsm(v) : fm(v)) : k === 'p' ? fp(v, id === 'O1' || id === 'O2' || id === 'O3' || id === 'O5' || id === 'O6' || id === 'O7' || id === 'D2' || id === 'D3' ? 0 : 1) : String(Math.round(v)); }
+  function fmtv(id, v) { var k = MET[id].k; if (id === 'T1') return fp(v, 0); if (id === 'F7') return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp'; if (k === 'd') return v.toFixed(1) + ' d'; return k === 'm' ? (id === 'F6' || id === 'F8' || id === 'X1' ? fsm(v) : fm(v)) : k === 'p' ? fp(v, id === 'O1' || id === 'O2' || id === 'O3' || id === 'O5' || id === 'O6' || id === 'O7' || id === 'D2' || id === 'D3' ? 0 : 1) : String(Math.round(v)); }
   function fdelta(id, d) { var k = MET[id].k; if (k === 'd') return (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' d'; return k === 'm' ? fsm(d) : k === 'p' ? (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1) + ' pp' : (d >= 0 ? '+' : '−') + Math.abs(Math.round(d)); }
 
   /* ───────── snapshots ───────── */
@@ -20702,7 +20717,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     Object.keys(TABS).forEach(function (t) {
       CT3.snap['tab:' + t] = {};
       [[1, 'Apr 8', .955], [2, 'Jul 9', .98]].forEach(function (x) {
-        var vals = {}; TABS[t].m.forEach(function (id) { var v = mval(id, DEF_F); vals[id] = MET[id].k === 'm' ? v * x[2] : v * (1 - (1 - x[2]) * .35); });
+        var vals = {}; TABS[t].m.forEach(function (id) { vals[id] = mval(id, mix(DEF_F, { view: 'q' + x[0] })); });
         CT3.snap['tab:' + t][x[0]] = { date: x[1], f: copy(DEF_F), vals: vals };
       });
     });
@@ -20717,31 +20732,36 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function snapIds(key) { return key.indexOf('m:') === 0 ? [key.slice(2)] : TABS[key.slice(4)].m; }
   function snapTitle(key) { return key.indexOf('m:') === 0 ? MET[key.slice(2)].n : TABS[key.slice(4)].n; }
   function ct3Snaps(key) {
-    var ids = snapIds(key), h = '<div class="ct3-mi"><p class="ct3-sn-r">A snapshot can be taken once its quarter has closed.</p>';
+    var ids = snapIds(key), isM = key.indexOf('m:') === 0, wk = ['w1', 'w2', 'w3'];
+    var h = '<div class="ct3-mi"><p class="ct3-sn-r">A snapshot is a frozen copy of the live view. It keeps the full execution plan data and the computed forecast. Weekly snapshots are taken automatically; named snapshots are taken by hand.</p>';
+    h += '<div class="ct3-sq"><div class="ct3-sqh"><b>Weekly</b><span class="ct3-tag ct3-av">Automatic</span><span class="ct3-sp"></span><span class="ct3-q">Taken each week after costs post</span></div><table class="ct3-t"><thead><tr><th>Metric</th>' + wk.map(function (k) { return '<th>' + VIEWS[k][2] + '</th>'; }).join('') + '<th>Live</th></tr></thead><tbody>' + ids.map(function (id) {
+      return '<tr><td>' + MET[id].n + '</td>' + wk.map(function (k) { return '<td>' + fmtv(id, mval(id, mix(DEF_F, { view: k }))) + '</td>'; }).join('') + '<td><b>' + fmtv(id, mval(id, DEF_F)) + '</b></td></tr>';
+    }).join('') + '</tbody></table><div class="ct3-fn2">Pick any weekly snapshot in the View filter on Overview or Financial.</div></div>';
+    h += '<div class="ct3-ct" style="margin:14px 0 8px">Named snapshots<span class="ct3-sp"></span><span class="ct3-q">Taken by hand, likely quarterly</span></div>';
     QUARTERS.forEach(function (Q) {
-      var rec = snapRec(key, Q.q, key.indexOf('m:') === 0 ? ids[0] : null);
-      h += '<div class="ct3-sq"><div class="ct3-sqh"><b>Q' + Q.q + ' FY26</b>' + (rec ? '<span class="ct3-tag">Taken ' + rec.date + '</span>' : Q.open ? '<span class="ct3-tag ct3-av">Available</span>' : '<span class="ct3-tag">Closes ' + Q.end + '</span>') + '<span class="ct3-sp"></span>' +
-        (rec ? '' : Q.open ? '<button class="btn btn-dark btn-sm" onclick="ct3Take(\'' + key + '\',' + Q.q + ')">Take snapshot</button>' : '<button class="btn btn-ghost btn-sm" disabled title="Quarter has not closed">Locked</button>') + '</div>';
+      var rec = snapRec(key, Q.q, isM ? ids[0] : null), nm = 'Q' + Q.q + ' v1';
+      h += '<div class="ct3-sq"><div class="ct3-sqh"><b>' + nm + '</b>' + (rec ? '<span class="ct3-tag">Taken ' + rec.date + '</span>' : '<span class="ct3-tag ct3-av">Available</span>') + '<span class="ct3-sp"></span>' +
+        (rec ? '' : '<button class="btn btn-dark btn-sm" onclick="ct3Take(\'' + key + '\',' + Q.q + ')">Take named snapshot</button>') + '</div>';
       if (rec) {
-        h += '<table class="ct3-t"><thead><tr><th>Metric</th><th>Snapshot</th><th>Now</th><th>Change</th></tr></thead><tbody>' + ids.map(function (id) {
-          var sv = rec.vals[id], nv = withCfg(rec.cfg || mkCfg(), function () { return mval(id, rec.f); }); if (sv == null) return '';
+        h += '<table class="ct3-t"><thead><tr><th>Metric</th><th>Snapshot</th><th>Live</th><th>Change</th></tr></thead><tbody>' + ids.map(function (id) {
+          var sv = rec.vals[id], nv = withCfg(rec.cfg || mkCfg(), function () { return mval(id, mix(rec.f, { view: 'live' })); }); if (sv == null) return '';
           return '<tr><td>' + MET[id].n + '</td><td>' + fmtv(id, sv) + '</td><td>' + fmtv(id, nv) + '</td><td class="' + tone(nv - sv) + '">' + fdelta(id, nv - sv) + '</td></tr>';
-        }).join('') + '</tbody></table>' + '<div class="ct3-fn2">' + escH(filtLabel(rec.f)) + '</div><div class="ct3-fn2">Method: ' + escH(cfgLabel(rec.cfg || mkCfg())) + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? '' : ' · Settings have changed since; “Now” is recalculated on this method') + '</div>';
+        }).join('') + '</tbody></table>' + '<div class="ct3-fn2">' + escH(filtLabel(rec.f)) + '</div><div class="ct3-fn2">Method: ' + escH(cfgLabel(rec.cfg || mkCfg())) + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? '' : ' · Settings have changed since; “Live” is recalculated on this method') + '</div>';
       }
       h += '</div>';
     });
     openModal('Snapshots · ' + snapTitle(key), h + '</div>');
+    var mc = document.querySelector('#modal .modal-card'); if (mc && !isM) { mc.style.maxWidth = '860px'; mc.style.width = '94vw'; }
   }
   function filtLabel(f) { var p = []; if (f.region !== 'All') p.push(f.region); if (f.bu !== 'All') p.push(f.bu); if (f.pillar !== 'All') p.push(f.pillar); if (f.pl !== 'All') p.push(f.pl); if (f.ptype !== 'All') p.push(f.ptype); if (f.tier !== 'All') p.push(f.tier); return p.length ? p.join(' · ') : 'All of 02S'; }
   function ct3Take(key, q) {
-    var Q = QUARTERS[q - 1]; if (!Q.open) { ct3Toast('Q' + q + ' closes ' + Q.end + '. Snapshots open once the quarter has closed.'); return; }
-    var ids = snapIds(key), vals = {}; ids.forEach(function (id) { vals[id] = mval(id, CT3.f); });
-    CT3.snap[key] = CT3.snap[key] || {}; CT3.snap[key][q] = { date: 'Nov 24', f: copy(CT3.f), cfg: cfgCopy(CT3.cfg), vals: vals };
-    ct3Snaps(key); ct3Render(); ct3Toast('Q' + q + ' FY26 snapshot saved');
+    var ids = snapIds(key), vals = {}, lf = mix(CT3.f, { view: 'live' }); ids.forEach(function (id) { vals[id] = mval(id, lf); });
+    CT3.snap[key] = CT3.snap[key] || {}; CT3.snap[key][q] = { date: 'Nov 24', f: copy(lf), cfg: cfgCopy(CT3.cfg), vals: vals };
+    ct3Snaps(key); ct3Render(); ct3Toast('Named snapshot Q' + q + ' v1 saved');
   }
   function camBtn(key, big) {
     var n = snapCount(key);
-    return '<button class="ct3-cam' + (big ? ' ct3-camb' : '') + '" title="Snapshots (' + n + ' of 4 quarters)" onclick="ct3Snaps(\'' + key + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>' + (big ? 'Snapshots <span>' + n + '/4</span>' : '') + '</button>';
+    return '<button class="ct3-cam' + (big ? ' ct3-camb' : '') + '" title="Snapshots: weekly (automatic) and ' + n + ' named" onclick="ct3Snaps(\'' + key + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>' + (big ? 'Snapshots <span>weekly + ' + n + ' named</span>' : '') + '</button>';
   }
 
   /* ───────── parts ───────── */
@@ -20776,19 +20796,29 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header>' + (n ? '<span class="ct3-bn">' + n + '</span>' : '') + '<div><h2>' + title + '</h2>' + (q ? '<div class="ct3-q">' + q + '</div>' : '') + '</div><span class="ct3-sp"></span>' + (go ? '<button class="btn btn-ghost btn-sm" onclick="ctNav(\'' + go + '\')">' + goLabel + ' →</button>' : '') + '</header>' + body + '</section>';
   }
   function head(tab, title, sub, extra) {
-    return '<div class="phead"><div><h1>' + title + '</h1><div class="meta"><span class="chip">' + sub + '</span></div></div><div class="ct3-ha">' + (extra || '') + '<button class="ct3-dq" title="Data behind this" aria-label="Data behind this" onclick="ct3Data(\'' + tab + '\')">?</button>' + camBtn('tab:' + tab, true) + '</div></div>' + (tab === 'overview' || tab === 'financial' ? methodLine() : '');
+    return '<div class="phead"><div><h1>' + title + '</h1><div class="meta"><span class="chip">' + sub + '</span></div></div><div class="ct3-ha">' + (extra || '') + '<button class="btn btn-ghost btn-sm" onclick="ct3Terms()">Terms</button><button class="ct3-dq" title="Data behind this" aria-label="Data behind this" onclick="ct3Data(\'' + tab + '\')">?</button>' + camBtn('tab:' + tab, true) + '</div></div>' + (tab === 'overview' || tab === 'financial' ? methodLine() + viewBanner() : '');
+  }
+  function viewBanner() {
+    var v = CT3.f.view; if (!vIsSnap(v)) return '';
+    return '<div class="ct3-vb"><span><b>' + escH(VIEWS[v][0]) + '</b> · a frozen copy of the live view as of ' + VIEWS[v][2] + ', with the execution plan data and the forecast as they stood then.</span><span class="ct3-sp"></span><button class="ct3-lnk" onclick="ct3Set(\'view\',\'live\')">Back to live view</button></div>';
+  }
+  var PROFIT_BASIS = 'Profit basis: blended historical rates';
+  function ct3Terms() {
+    var T = [['Plan (AOP)', 'The annual operating plan, locked in once a year.'], ['Actuals', 'Year-to-date results.'], ['Live view', 'Current numbers. They change as opportunities and execution plans are updated.'], ['Snapshot', 'A frozen copy of the live view at a given moment. It includes the full execution plan data and the computed forecast.'], ['Weekly snapshot', 'Automatic, taken after costs post. When costs post for each product line in CMiC is still to be confirmed.'], ['Named snapshot', 'Manual, likely quarterly, for example “Q2 v1”.'], ['Baseline', 'What an execution plan said when it was bell-rung.'], ['Profit basis', 'Profit on work without a detailed plan uses blended historical rates until the plan is detailed.']];
+    openModal('Terms used in Control Tower', '<div class="ct3-mi">' + T.map(function (t) { return '<h4>' + t[0] + '</h4><p>' + t[1] + '</p>'; }).join('') + '</div>');
   }
   function methodTags() {
     var n = basisCounts(CT3.cfg, CT3.f), tg = function (t) { return '<span class="ct3-tag">' + t + '</span>'; };
-    return (n.b ? tg('Run rate · ' + n.b + (n.b === 1 ? ' line' : ' lines')) : '') + (n.c ? tg('% complete · ' + n.c + (n.c === 1 ? ' line' : ' lines')) : '') + (n.c ? '<span class="ct3-ds ct3-ds-n" title="% complete forecasting data is not yet in the data warehouse">% complete lines are estimates in v1</span>' : '');
+    return tg(PROFIT_BASIS) + (n.b ? tg('Run rate · ' + n.b + (n.b === 1 ? ' line' : ' lines')) : '') + (n.c ? tg('% complete · ' + n.c + (n.c === 1 ? ' line' : ' lines')) : '') + (n.c ? '<span class="ct3-ds ct3-ds-n" title="% complete forecasting data is not yet in the data warehouse">% complete lines are estimates in v1</span>' : '');
   }
-  function methodLine() { return '<div class="ct3-ml"><span>How these numbers are built: ' + escH(cfgLabel(CT3.cfg)) + '</span>' + (CT3.role === 'admin' ? '<button class="ct3-lnk" onclick="ctNav(\'settings\')">Edit in Settings</button>' : '') + '</div>'; }
+  function methodLine() { return '<div class="ct3-ml"><span>How these numbers are built: ' + escH(cfgLabel(CT3.cfg)) + '</span>' + '<span class="ct3-tag">' + PROFIT_BASIS + '</span>' + (CT3.role === 'admin' ? '<button class="ct3-lnk" onclick="ctNav(\'settings\')">Edit in Settings</button>' : '') + '</div>'; }
 
   /* ───────── filters ───────── */
   function optsFor(key) {
     var f = CT3.f, o = [];
     if (key === 'period') Object.keys(PERIODS).forEach(function (k) { o.push([k, PERIODS[k][0]]); });
-    if (key === 'compare') Object.keys(COMPARES).forEach(function (k) { o.push([k, COMPARES[k][0]]); });
+    if (key === 'compare') { Object.keys(COMPARES).forEach(function (k) { o.push([k, COMPARES[k][0]]); }); Object.keys(VIEWS).forEach(function (k) { if (k !== f.view && vAvail(k)) o.push([k, VIEWS[k][0]]); }); }
+    if (key === 'view') Object.keys(VIEWS).forEach(function (k) { if (vAvail(k)) o.push([k, VIEWS[k][0]]); });
     if (key === 'region') { o.push(['All', 'All regions + NPs']); REG.forEach(function (g) { o.push([g.k, g.k]); }); }
     if (key === 'sc') { o.push(['All', 'All service centers']); REG.forEach(function (g) { o.push([g.k, g.sc]); }); }
     if (key === 'bu') { o.push(['All', 'All business units']); var seen = {}; REG.forEach(function (g) { if (f.region !== 'All' && f.region !== g.k) return; BUS[g.k].forEach(function (b) { if (!seen[b.n]) { seen[b.n] = 1; o.push([b.n, b.n]); } }); }); }
@@ -20809,13 +20839,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<span class="ct3-vr"></span>';
     FLT_ORDER.forEach(function (k) {
       if (k === 'period') return;
-      var on = ap.indexOf(k) >= 0, why = WHY[CT3.screen + '.' + k] || 'Not available here';
+      var on = ap.indexOf(k) >= 0, why = WHY[CT3.screen + '.' + k] || (k === 'view' ? 'Snapshot views apply to Overview and Financial' : 'Not available here');
       if (!on && (k === 'tier' || k === 'sc')) return;
-      var cur = on ? f[k] : (k === 'compare' ? f.compare : 'All'), isDim = k !== 'compare', active = on && isDim && cur !== 'All';
+      var cur = on ? f[k] : (k === 'compare' ? f.compare : k === 'view' ? f.view : 'All'), isDim = k !== 'compare' && k !== 'view', active = on && isDim && cur !== 'All';
       if (active) nAct++;
       var lbl = optLabel(k, cur), open = CT3.open === k && on;
       h += '<div class="ct3-pw">' + '<button class="ct3-pill' + (active ? ' act' : '') + (on ? '' : ' off') + (open ? ' open' : '') + '" ' + (on ? 'onclick="event.stopPropagation();ct3Open(\'' + k + '\')"' : 'disabled title="' + escH(why) + '"') + ' aria-haspopup="listbox" aria-expanded="' + open + '">' +
-        '<span class="lb">' + (k === 'compare' ? 'vs' : FLT_LABEL[k]) + '</span><span class="vl">' + escH(active || k === 'compare' ? lbl : 'All') + '</span>' +
+        '<span class="lb">' + FLT_LABEL[k] + '</span><span class="vl">' + escH(active || !isDim ? lbl : 'All') + '</span>' +
         (active ? '<span class="x" role="button" aria-label="Clear ' + FLT_LABEL[k] + '" onclick="event.stopPropagation();ct3Set(\'' + k + '\',\'All\')">×</span>' : CHEV) + '</button>';
       if (open) h += '<div class="ct3-pop" role="listbox" onclick="event.stopPropagation()"><div class="ct3-pt">' + FLT_LABEL[k] + '</div>' + optsFor(k).map(function (x) { var sel = x[0] === cur; return '<button role="option" aria-selected="' + sel + '" class="ct3-opt' + (sel ? ' on' : '') + '" onclick="ct3Set(\'' + k + '\',\'' + jsq(x[0]) + '\')"><span>' + escH(x[1]) + '</span>' + (sel ? CHECK : '') + '</button>'; }).join('') + '</div>';
       h += '</div>';
@@ -20827,20 +20857,21 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
 
   /* ───────── screens ───────── */
   /* McCarthy (MBC) vs 02S growth. MBC revenue and both growth rates are placeholders until MBC job revenue and a prior-year base are loaded. */
-  var MBC_FY = 7200;
-  function gRate(g, b) { var j = hsh(g.k + b.n); return { s: .085 + (g.f - 1) * .9 + (b.f - 1) * .7 + .02 * Math.sin(j), m: .05 + (g.f - 1) * .5 + (b.f - 1) * .3 + .012 * Math.cos(j) }; }
+  var MBC_FY = 7200, SPC_SH = .18;
+  function gRate(g, b) { var j = hsh(g.k + b.n); return { s: .085 + (g.f - 1) * .9 + (b.f - 1) * .7 + .02 * Math.sin(j), m: .05 + (g.f - 1) * .5 + (b.f - 1) * .3 + .012 * Math.cos(j), c: .062 + (g.f - 1) * .4 + (b.f - 1) * .25 + .015 * Math.sin(j + 1) }; }
   function gvmCell(o, g, b) {
     var f = CT3.f, ms = PERIODS[f.period][1], a = ct3Agg(mix(o, { region: g.k, bu: b.n })), r = gRate(g, b);
     var adj = (o.pl && o.pl !== 'All') ? .04 * Math.sin(hsh(o.pl)) : (o.pillar && o.pillar !== 'All') ? .03 * Math.sin(hsh(o.pillar)) : 0; r.s += adj;
     var s = sumM(a.act, ms), m = MBC_FY * g.w * b.s * sumM(SEAS, ms);
-    return { s: s, sp: s / (1 + r.s), m: m, mp: m / (1 + r.m) };
+    var c = m * SPC_SH * (1 + .1 * Math.sin(hsh(g.k + b.n + 'c')));
+    return { s: s, sp: s / (1 + r.s), m: m, mp: m / (1 + r.m), c: c, cp: c / (1 + r.c) };
   }
   function gvmFin(c) {
-    var gS = c.sp ? c.s / c.sp - 1 : 0, gM = c.mp ? c.m / c.mp - 1 : 0, sh = c.m ? c.s / c.m : 0, shp = c.mp ? c.sp / c.mp : 0;
-    return { s: c.s, m: c.m, gS: gS, gM: gM, gap: gS - gM, share: sh, dShare: sh - shp };
+    var gS = c.sp ? c.s / c.sp - 1 : 0, gM = c.mp ? c.m / c.mp - 1 : 0, gC = c.cp ? c.c / c.cp - 1 : 0, sh = c.m ? c.s / c.m : 0, shp = c.mp ? c.sp / c.mp : 0;
+    return { s: c.s, m: c.m, c: c.c, gS: gS, gM: gM, gC: gC, gap: gS - gM, gapC: gS - gC, share: sh, dShare: sh - shp };
   }
   function gvmData(o) {
-    var t = { s: 0, sp: 0, m: 0, mp: 0 };
+    var t = { s: 0, sp: 0, m: 0, mp: 0, c: 0, cp: 0 };
     REG.forEach(function (g) {
       if (o.region && o.region !== 'All' && g.k !== o.region) return;
       BUS[g.k].forEach(function (b) {
@@ -20852,18 +20883,18 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     r.series = ser; return r;
   }
   function gvmRegion(o, g) {
-    var t = { s: 0, sp: 0, m: 0, mp: 0 };
+    var t = { s: 0, sp: 0, m: 0, mp: 0, c: 0, cp: 0 };
     BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; var c = gvmCell(o, g, b); for (var k in t) t[k] += c[k]; });
     return gvmFin(t);
   }
   function gvmBlock() {
     var f = CT3.f, o = baseO(), T = gvmData(o), gt = function (l, v, sb, cls) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts ' + (cls || '') + '">' + sb + '</div></div>'; }, ppf = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + ' pp'; };
     var h = '<section class="ct3-blk" id="ct3-gvm"><header><div><h2>02S vs McCarthy growth</h2><div class="ct3-q">Revenue growth vs prior year, ' + PERIODS[f.period][0] + ' · select a region to see its business units</div></div></header>';
-    h += '<div class="ct3-tiles ct3-t4">' + tile('F7', ppf(T.gap), '02S ahead of McCarthy' + (T.gap < 0 ? ' (behind)' : ''), tone(T.gap)) + gt('02S revenue growth', fsp(T.gS), fm(T.s) + ' this period', '') + gt('McCarthy revenue growth', fsp(T.gM), fm(T.m) + ' this period', '') + gt('02S share of McCarthy revenue', fp(T.share), fbps(T.dShare) + ' vs prior year', tone(T.dShare)) + '</div>';
+    h += '<div class="ct3-tiles">' + tile('F7', ppf(T.gap), '02S ahead of McCarthy' + (T.gap < 0 ? ' (behind)' : ''), tone(T.gap)) + gt('02S revenue growth', fsp(T.gS), fm(T.s) + ' this period', '') + gt('McCarthy revenue growth', fsp(T.gM), fm(T.m) + ' this period', '') + gt('McCarthy self-perform civil growth', fsp(T.gC), fm(T.c) + ' this period', '') + gt('02S vs self-perform civil', ppf(T.gapC), '02S ' + (T.gapC >= 0 ? 'ahead of' : 'behind') + ' McCarthy self-perform civil', tone(T.gapC)) + gt('02S share of McCarthy revenue', fp(T.share), fbps(T.dShare) + ' vs prior year', tone(T.dShare)) + '</div>';
     function row(x, lbl, cls, extra) {
-      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + fm(x.s) + '</td><td class="' + tone(x.gS) + '">' + fsp(x.gS) + '</td><td>' + fm(x.m) + '</td><td class="' + tone(x.gM) + '">' + fsp(x.gM) + '</td><td class="' + tone(x.gap) + '">' + ppf(x.gap) + '</td><td>' + fp(x.share) + '</td><td class="' + tone(x.dShare) + '">' + fbps(x.dShare) + '</td></tr>';
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + fm(x.s) + '</td><td class="' + tone(x.gS) + '">' + fsp(x.gS) + '</td><td>' + fm(x.m) + '</td><td class="' + tone(x.gM) + '">' + fsp(x.gM) + '</td><td class="' + tone(x.gap) + '">' + ppf(x.gap) + '</td><td class="' + tone(x.gC) + '">' + fsp(x.gC) + '</td><td class="' + tone(x.gapC) + '">' + ppf(x.gapC) + '</td><td>' + fp(x.share) + '</td><td class="' + tone(x.dShare) + '">' + fbps(x.dShare) + '</td></tr>';
     }
-    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Region / business unit</th><th>02S revenue</th><th>02S growth</th><th>McCarthy revenue</th><th>McCarthy growth</th><th>Growth gap</th><th>02S share of McCarthy</th><th>Share vs prior year</th></tr></thead><tbody>';
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Region / business unit</th><th>02S revenue</th><th>02S growth</th><th>McCarthy revenue</th><th>McCarthy growth</th><th>Growth gap</th><th>McCarthy self-perform civil growth</th><th>Gap vs self-perform civil</th><th>02S share of McCarthy</th><th>Share vs prior year</th></tr></thead><tbody>';
     REG.forEach(function (g) {
       if (f.region !== 'All' && f.region !== g.k) return;
       var open = CT3.gexp[g.k] || f.region !== 'All';
@@ -20871,10 +20902,14 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       if (open) BUS[g.k].forEach(function (b) { if (f.bu !== 'All' && f.bu !== b.n) return; h += row(gvmFin(gvmCell(o, g, b)), '<span class="ct3-ind">' + escH(b.n) + '</span>', 'ct3-sub'); });
     });
     h += row(T, '<b>Total</b>', 'ct3-tot') + '</tbody></table></div>';
-    return h + warnLine('Illustrative. McCarthy revenue and prior-year figures are placeholders until McCarthy job revenue (CMiC) and a prior-year base are loaded. This shows how 02S and McCarthy move together, not which one drives the other.') + '</section>';
+    return h + warnLine('Illustrative. McCarthy revenue, McCarthy self-perform civil revenue and prior-year figures are placeholders until McCarthy job revenue (CMiC), self-perform civil jobs and a prior-year base are loaded. This shows how 02S and McCarthy move together, not which one drives the other.') + '</section>';
   }
   window.ct3GvmExp = function (k) { CT3.gexp[k] = !CT3.gexp[k]; ct3Render(); };
-  window.ct3GoGvm = function () { window.ctNav('financial'); var e = $e('ct3-gvm'); if (e) { var y = e.getBoundingClientRect().top + window.scrollY - 90; window.scrollTo(0, Math.max(0, y)); } };
+  function goSec(screen, id) { window.ctNav(screen); var e = $e(id); if (e) { var y = e.getBoundingClientRect().top + window.scrollY - 90; window.scrollTo(0, Math.max(0, y)); } }
+  window.ct3GoGvm = function () { goSec('demand', 'ct3-gvm'); };
+  window.ct3GoWsc = function () { goSec('financial', 'ct3-wsc'); };
+  window.ct3GoCapex = function () { goSec('financial', 'ct3-capex'); };
+  window.ct3WscExp = function (k) { CT3.wexp[k] = !CT3.wexp[k]; ct3Render(); };
   function groupList(dim) {
     var f = CT3.f, out = [], seen = {};
     if (dim === 'pillar') PILLARS.forEach(function (p) { if (f.pillar === 'All' || f.pillar === p.k) out.push({ k: p.k, o: { pillar: p.k, pl: 'All' } }); });
@@ -20896,22 +20931,115 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<button class="ct3-qc" onclick="' + (go.indexOf('(') >= 0 ? go : 'ctNav(\'' + go + '\')') + '"><div class="ct3-qq">' + q + '</div><div class="ct3-qb"><span class="ct3-qv">' + big + '</span><span class="ct3-qu">' + unit + '</span></div>' +
       '<div class="ct3-qch ' + tn + '">' + chip + '</div>' + spark(vals, 220, 38) + '<div class="ct3-qs">' + stats.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>' + (warn ? warnLine(warn) : '') + '<div class="ct3-qg">Details →</div></button>';
   }
+  /* ───────── weekly scorecard, CapEx, look ahead, plan coverage, lifecycle, themes ───────── */
+  function ptile(l, v, sb, cls) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts ' + (cls || '') + '">' + sb + '</div></div>'; }
+  function avgW(x) { return Math.abs(x) < .005 ? 'on pace on average' : 'avg ' + fsw(x) + ' a week'; }
+  function fsw(x) { return Math.abs(x) < .005 ? 'On pace' : (x >= 0 ? '+' : '−') + cmpM(Math.abs(x)); }
+  function wkData(o) {
+    var s = ct3Agg(o), fy = 0, ytd = 0, cum = 0, ser = [], i;
+    for (i = 0; i < 12; i++) fy += s.aop[i];
+    for (i = 0; i < YTD; i++) { ytd += s.act[i]; cum += s.act[i] - s.aop[i]; ser.push(cum); }
+    var wo = DIM[YTD - 1] / 7, req = s.aop[YTD - 1] / wo, base = s.act[YTD - 1] / wo, j = Math.sin(hsh((o.pl && o.pl !== 'All' ? o.pl : o.pillar) || 'all'));
+    var wk = [base * (.98 + .01 * j), base * (1.014 - .008 * j), base * (1 + .004 * j)];
+    return { req: req, wk: wk, thisWk: wk[2], d3: wk.map(function (x) { return x - req; }), cum: cum, avg: cum / WK_YTD, need: (fy - ytd) / WK_REM, fy: fy, ytd: ytd, ser: ser };
+  }
+  function wscBlock() {
+    var f = CT3.f, W = wkData(baseO()), lbl = ['2 weeks ago', '1 week ago', 'This week'];
+    var h = '<section class="ct3-blk" id="ct3-wsc"><header><div><h2>Weekly scorecard</h2><div class="ct3-q">Weekly revenue against the pace needed to land the year-end projection (FY26 AOP) · weeks through Oct 31</div></div></header>';
+    h += '<div class="ct3-tiles ct3-t4">' + tile('F8', W.cum >= 0 ? '+' + fm(W.cum) : fsm(W.cum), (W.cum >= 0 ? 'ahead of' : 'behind') + ' pace YTD · ' + avgW(W.avg), tone(W.cum)) + ptile('Required per week', cmpM(W.req), 'to meet the year-end projection') + ptile('Actual this week', cmpM(W.thisWk), fsw(W.d3[2]) === 'On pace' ? 'on pace' : fsw(W.d3[2]) + ' vs required', tone(W.d3[2])) + ptile('Weekly rate needed', cmpM(W.need), 'to hit year end · ' + Math.round(WK_REM) + ' weeks left', tone(W.req - W.need)) + '</div>';
+    h += '<div class="ct3-ct">Last three weeks, against ' + cmpM(W.req) + ' required per week</div><div class="ct3-tiles ct3-t4">' + lbl.map(function (l, i) { return ptile(l, fsw(W.d3[i]), 'actual ' + cmpM(W.wk[i]), tone(W.d3[i])); }).join('') + ptile('Average per week, YTD', fsw(W.avg), W.avg >= 0 ? 'above pace on average' : 'below pace on average', tone(W.avg)) + '</div>';
+    function row(d, name, cls, extra) {
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + name + '</td><td>' + cmpM(d.req) + '</td><td>' + cmpM(d.thisWk) + '</td><td class="' + tone(d.cum) + '">' + fsw(d.cum) + '<small>' + avgW(d.avg) + '</small></td><td class="' + tone(d.req - d.need) + '">' + cmpM(d.need) + '<small>' + (d.need >= d.req ? '+' : '−') + cmpM(Math.abs(d.need - d.req)) + ' vs required</small></td></tr>';
+    }
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Required per week</th><th>Actual this week</th><th>Ahead/behind pace YTD</th><th>Weekly rate needed to hit year end</th></tr></thead><tbody>';
+    PILLARS.forEach(function (pp) {
+      if (f.pillar !== 'All' && f.pillar !== pp.k) return;
+      var open = CT3.wexp[pp.k] || f.pl !== 'All' || f.pillar !== 'All';
+      h += row(wkData(baseO({ pillar: pp.k, pl: 'All' })), '<b>' + (open ? '▾ ' : '▸ ') + escH(pp.k) + '</b>', 'ct3-dr', ' onclick="ct3WscExp(\'' + jsq(pp.k) + '\')"');
+      if (open) pp.pls.forEach(function (x) { if (f.pl !== 'All' && f.pl !== x[0]) return; h += row(wkData(baseO({ pillar: pp.k, pl: x[0] })), '<span class="ct3-ind">' + escH(x[0]) + '</span>', 'ct3-sub'); });
+    });
+    h += row(W, '<b>Total 02S</b>', 'ct3-tot') + '</tbody></table></div>';
+    return h + warnLine('Actuals use nightly and daily charges, not the 28-day equipment invoice. In v1 the year-end projection is the FY26 AOP.') + '</section>';
+  }
+  function capexData() { var i = YTD - 1, ytd = CAPEX.cumAct[i], to = CAPEX.cumAop[i]; return { aop: CAPEX.aop, toDate: to, ytd: ytd, variance: ytd - to, used: ytd / CAPEX.aop, cumAct: CAPEX.cumAct }; }
+  function capexBlock() {
+    var C = capexData();
+    var h = '<section class="ct3-blk" id="ct3-capex"><header><div><h2>CapEx</h2><div class="ct3-q">Annual operating plan against year-to-date actual · total 02S</div></div></header>';
+    h += '<div class="ct3-tiles ct3-t4">' + ptile('CapEx in AOP', fm(C.aop), 'full year · loaded manually') + ptile('AOP to date', fm(C.toDate), 'phased through Oct') + ptile('YTD actual', fm(C.ytd), fp(C.used, 0) + ' of the full-year AOP · from CMiC') + tile('X1', fsm(C.variance), (C.variance < 0 ? 'below' : 'above') + ' AOP to date · calculated here', '') + '</div>';
+    h += barRow('YTD actual', 'vs AOP to date ' + fm(C.toDate), C.ytd / C.toDate, 1, fm(C.ytd), 'ct3-fn') + barRow('YTD actual', 'vs full-year AOP ' + fm(C.aop), C.ytd / C.aop, 1, fp(C.used, 0), 'ct3-fn');
+    return h + warnLine('CapEx is tracked for 02S in total, so the filters above do not apply. AOP is loaded manually and YTD actual comes from CMiC.') + '<div class="ct3-nt">Drilldowns will be added once the detailed CapEx categories are received.</div></section>';
+  }
+  function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
+  function lookBlock() {
+    var o = baseO(), O = ct3Out(o), G = gvmData(o), m0 = mbcFy(o), gM = [.048, .045, .042], backed = [null, .71, .44, .23], yrs = ['FY26 outlook', 'FY27', 'FY28', 'FY29'], R = [{ m: m0, sh: m0 ? O.out / m0 : 0, rev: O.out }], i;
+    for (i = 1; i < 4; i++) { var pr = R[i - 1], m = pr.m * (1 + gM[i - 1]), sh = Math.max(.001, pr.sh + G.dShare * (i === 1 ? 1 : .8)); R.push({ m: m, sh: sh, rev: m * sh }); }
+    var th = '<thead><tr><th></th>' + yrs.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead>';
+    var h = '<section class="ct3-blk"><header><div><h2>Three-year look ahead</h2><div class="ct3-q">Revenue forecast for FY27 to FY29 · based on current opportunities and 02S’s share of projected McCarthy revenue</div></div></header>';
+    h += '<div class="ct3-tw"><table class="ct3-t">' + th + '<tbody><tr><td>McCarthy projected revenue</td>' + R.map(function (r) { return '<td>' + fm(r.m) + '</td>'; }).join('') + '</tr><tr><td>02S share of McCarthy revenue</td>' + R.map(function (r) { return '<td>' + fp(r.sh, 2) + '</td>'; }).join('') + '</tr><tr class="ct3-tot"><td><b>02S forecast revenue</b></td>' + R.map(function (r) { return '<td><b>' + fm(r.rev) + '</b></td>'; }).join('') + '</tr><tr><td>Growth vs prior year</td>' + R.map(function (r, k) { return '<td class="' + (k ? tone(r.rev - R[k - 1].rev) : '') + '">' + (k ? fsp(R[k - 1].rev ? r.rev / R[k - 1].rev - 1 : 0) : '–') + '</td>'; }).join('') + '</tr><tr><td>Of which backed by current opportunities</td>' + R.map(function (r, k) { return '<td>' + (k ? fm(r.rev * backed[k]) + '<small>' + fp(backed[k], 0) + ' of forecast</small>' : '–') + '</td>'; }).join('') + '</tr></tbody></table></div>';
+    var pl = PILLARS.filter(function (p) { return CT3.f.pillar === 'All' || CT3.f.pillar === p.k; }), raw = pl.map(function (p) { var b = ct3Out(baseO({ pillar: p.k, pl: 'All' })).out; return R.map(function (r, k) { return b * (R[0].rev ? r.rev / R[0].rev : 1) * (1 + .03 * k * Math.sin(hsh(p.k))); }); }), tot = R.map(function (r, k) { return raw.reduce(function (a, x) { return a + x[k]; }, 0); });
+    h += '<div class="ct3-ct" style="margin-top:14px">By pillar</div><div class="ct3-tw"><table class="ct3-t">' + th + '<tbody>' + pl.map(function (p, j) { return '<tr><td><b>' + escH(p.k) + '</b></td>' + R.map(function (r, k) { return '<td>' + fm(tot[k] ? raw[j][k] * r.rev / tot[k] : 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    return h + warnLine('Illustrative. The McCarthy revenue projection and the 02S share path are placeholders. The method (current opportunities plus 02S’s share of projected McCarthy revenue) is to be confirmed.') + '</section>';
+  }
+  function covBlock(T) {
+    var t = T.tot, cov = t.opp ? t.ep / t.opp : 0, rows = T.rows;
+    var h = '<section class="ct3-blk"><header><div><h2>Plan coverage</h2><div class="ct3-q">How much of the opportunity dollars is detailed in execution plans, and what each product line’s forecast and profit rest on</div></div></header>';
+    h += '<div class="ct3-tiles ct3-t4">' + ptile('Opportunity $', fm(t.opp), 'all opportunities') + ptile('Detailed in EPs', fm(t.ep), 'carried into an execution plan') + ptile('Remainder, not yet detailed', fm(t.opp - t.ep), 'forecast from the opportunity') + ptile('Plan coverage', fp(cov, 0), fm(t.ep) + ' of ' + fm(t.opp)) + '</div>';
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Product line</th><th>Opportunity $</th><th>Detailed in EPs</th><th>Remainder</th><th>Coverage</th><th>Forecast based on</th><th>Profit based on</th></tr></thead><tbody>' + rows.map(function (r) {
+      var c = r.opp ? r.ep / r.opp : 0, hy = c >= .06;
+      return '<tr><td><b>' + escH(r.n) + '</b><small>' + escH(r.pillar) + '</small></td><td>' + fm(r.opp) + '</td><td>' + fm(r.ep) + '</td><td>' + fm(r.opp - r.ep) + '</td><td>' + fp(c, 0) + '</td><td>' + (hy ? 'Execution plans for the detailed part, opportunity for the rest' : 'Opportunity only') + '</td><td>' + (hy ? 'Plan margin for the detailed part, blended historical rates for the rest' : 'Blended historical rates') + '</td></tr>';
+    }).join('') + '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + fm(t.opp) + '</td><td>' + fm(t.ep) + '</td><td>' + fm(t.opp - t.ep) + '</td><td>' + fp(cov, 0) + '</td><td></td><td></td></tr></tbody></table></div>';
+    h += '<div class="ct3-nt">Nothing is counted twice. A $100M opportunity with a $15M execution plan forecasts $100M: $15M from the plan and $85M from the opportunity.</div>';
+    return h + warnLine('Illustrative. In v1 a product line moves to plan-based forecasting once it has filled out execution plans (shown here as 6% or more of its opportunity dollars). Execution plans are a pilot that started Oct 29.') + '</section>';
+  }
+  var LC = { 'Equipment': [28, 12, 19], 'Prefab': [46, 24, 38], 'Professional services': [33, 15, 22], 'Logistics': [24, 9, 14], 'Procurement': [39, 21, 29] };
+  var LC_L = ['Opportunity created → bell ring', 'Bell ring → converted to budget', 'Approved budget → fulfillment'];
+  function lcData(f) {
+    var plm = f.pl !== 'All' ? 1 + Math.sin(hsh(f.pl)) * .1 : 1, tot = [0, 0, 0], w = 0, rows = [];
+    PILLARS.forEach(function (p) {
+      if (f.pillar !== 'All' && f.pillar !== p.k) return;
+      var wt = aopFy(baseO({ pillar: p.k, pl: 'All' })), d = LC[p.k].map(function (x) { return x * plm; }); rows.push({ k: p.k, d: d }); d.forEach(function (x, i) { tot[i] += x * wt; }); w += wt;
+    });
+    return { avg: tot.map(function (x) { return w ? x / w : 0; }), rows: rows, est: svcData(f).close };
+  }
+  function lcBlock(f) {
+    var L = lcData(f), mx = Math.max.apply(null, L.avg.concat([L.est])), lg = L.avg.indexOf(Math.max.apply(null, L.avg));
+    var h = '<section class="ct3-blk"><header><div><h2>Lifecycle timers</h2><div class="ct3-q">Average days between two events, showing where work stalls</div></div></header>';
+    h += L.avg.map(function (d, i) { return barRow(LC_L[i], i === lg ? 'Longest wait' : '', d / mx, null, d.toFixed(0) + ' d', i === lg ? 'ct3-fb2' : 'ct3-fn'); }).join('') + barRow('Estimate requested → estimate delivered', 'Also on Overview as turnaround', L.est / mx, null, L.est.toFixed(1) + ' d', 'ct3-fn');
+    h += '<div class="ct3-tw" style="margin-top:12px"><table class="ct3-t"><thead><tr><th>Pillar</th>' + LC_L.map(function (l) { return '<th>' + l + '</th>'; }).join('') + '</tr></thead><tbody>' + L.rows.map(function (r) { return '<tr><td><b>' + escH(r.k) + '</b></td>' + r.d.map(function (d) { return '<td>' + d.toFixed(0) + ' d</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    return h + warnLine('Illustrative. Needs the bell-ring, budget-conversion and fulfillment dates tied to each opportunity.') + '</section>';
+  }
+  function moreUtilBlock() {
+    var h = '<section class="ct3-blk"><header><div><h2>More utilization views</h2><div class="ct3-q">Utilization beyond equipment and professional services</div></div><span class="ct3-sp"></span><span class="ct3-tag">Awaiting data</span></header><div class="ct3-tiles">';
+    ['Prefab', 'Logistics', 'Procurement'].forEach(function (k) { h += ptile(k, '–', 'Added when the utilization data arrives'); });
+    return h + '</div>' + warnLine('Utilization views expand beyond professional services and equipment once the utilization data for these pillars is received.') + '</section>';
+  }
+  var THEMES = [['Turnaround and delivery timing', 31], ['Pricing and quote clarity', 24], ['Order status visibility', 19], ['Equipment availability', 15], ['Communication from the service center', 11]];
+  function themesBlock(f) {
+    var w = THEMES.map(function (t) { return t[1] * (f.pl !== 'All' ? 1 + .35 * Math.sin(hsh(t[0] + f.pl)) : 1); }), sm = w.reduce(function (a, b) { return a + b; }, 0), n = Math.round(214 * (f.pl !== 'All' ? .3 : 1));
+    var h = '<section class="ct3-blk"><header><div><h2>Feedback themes</h2><div class="ct3-q">Top themes in feedback submitted through the Customer Portal (CP) · ' + (f.pl !== 'All' ? escH(f.pl) : 'all product lines') + '</div></div><span class="ct3-sp"></span><span class="ct3-tag">Proposed for after v1</span></header>';
+    h += THEMES.map(function (t, i) { var sh = w[i] / sm; return barRow(t[0], Math.round(n * sh) + ' comments', sh / .4, null, fp(sh, 0), 'ct3-fn'); }).join('');
+    h += '<div class="ct3-tiles ct3-t2" style="margin-top:12px">' + ptile('NPS', '–', 'Awaiting the client feedback tool (CFT)') + ptile('Ease of interaction', '–', 'Awaiting the client feedback tool (CFT)') + '</div>';
+    return h + warnLine('Illustrative themes. This needs feedback to be submitted through the Customer Portal. The client feedback tool (CFT) is planned, with the tool, launch date and data source to be confirmed.') + '</section>';
+  }
+
   function scOverview() {
-    var f = CT3.f, S = ct3Sum(baseO()), O = ct3Out(baseO()), sd = svcData(f), U = utilData(f), idx = indexOf(f), T = tieData(f);
+    var f = CT3.f, S = ct3Sum(baseO()), O = ct3Out(baseO()), sd = svcData(f), U = utilData(f), idx = indexOf(f), T = tieData(f), W = wkData(baseO()), CX = capexData(), cn = cmpName(f);
     var K1 = S.rev - S.op, K3p = O.gmOut - O.ga;
-    var sum = '02S is ' + (S.gap >= 0 ? 'ahead of' : 'behind') + ' plan year to date (' + fsp(S.rev / S.aop - 1) + '), expected to finish ' + fsp(Math.abs(O.gap / O.fyAop)).replace('+', '') + (O.gap >= 0 ? ' above' : ' below') + ' AOP, with utilization at ' + Math.round(idx) + '% of target and requests closing in ' + sd.close.toFixed(1) + ' days.';
+    var sum = '02S is ' + (S.gap >= 0 ? 'ahead of' : 'behind') + ' ' + cn + ' to date (' + fsp(S.rev / S.aop - 1) + '), expected to finish ' + fsp(Math.abs(O.gap / O.fyAop)).replace('+', '') + (O.gap >= 0 ? ' above' : ' below') + ' AOP, with utilization at ' + Math.round(idx) + '% of target and requests closing in ' + sd.close.toFixed(1) + ' days.';
     var h = head('overview', '02S performance', 'Data as of ' + ASOF);
     h += '<div class="ct3-sum">' + sum + '</div><div class="ct3-qcs">';
     var rev = O.series.act.slice(0, YTD), proj = rev.concat([O.rr, O.rr]);
     var utl = []; for (var m = 0; m < YTD; m++) utl.push(idx * (.94 + .06 * m / (YTD - 1) + .012 * Math.sin(m * 1.3)));
     var tie = []; for (var k = 0; k < YTD; k++) tie.push(T.tied * (.72 + .28 * k / (YTD - 1)));
-    h += qcard('How are we performing year to date?', fm(S.rev), 'revenue', fsp(S.rev / S.aop - 1) + ' vs plan', tone(S.gap), [['Cost', fm(K1)], ['Profit', fm(S.op)]], rev, 'financial');
+    h += qcard('How are we performing year to date?', fm(S.rev), 'revenue', fsp(S.rev / S.aop - 1) + ' vs ' + cn, tone(S.gap), [['Cost', fm(K1)], ['Profit', fm(S.op)]], rev, 'financial');
     h += qcard('Where are we heading?', fm(O.out), 'full-year revenue', fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap), [['Cost', fm(O.out - K3p)], ['Profit', fm(K3p)]], proj, 'financial');
+    h += qcard('Are we on pace for year end?', fm(Math.abs(W.cum)), W.cum >= 0 ? 'ahead of pace YTD' : 'behind pace YTD', cmpM(W.need) + ' a week needed to hit year end', tone(W.cum), [['Required per week', cmpM(W.req)], ['Actual this week', cmpM(W.thisWk)]], W.ser, 'ct3GoWsc()');
+    h += qcard('Is CapEx on plan?', fm(CX.ytd), 'YTD CapEx', fsm(CX.variance) + ' vs AOP to date', 'ct3-neu', [['CapEx in AOP', fm(CX.aop)], ['AOP to date', fm(CX.toDate)]], CX.cumAct, 'ct3GoCapex()', 'AOP loaded manually · YTD actual from CMiC');
     h += qcard('Are we utilized as expected?', String(Math.round(idx)), 'index', idx >= 100 ? 'At or above target' : Math.round(100 - idx) + ' pts below target', tone(idx - 100), [['Equipment', fp(U.eqT, 0)], ['Prof. services', fp(U.psU, 0)]], utl, 'operational');
     h += qcard('Are we turning requests around quickly?', sd.close.toFixed(1), 'days to close', Math.abs(sd.dClose) < .05 ? 'In line with prior' : (sd.dClose > 0 ? '−' : '+') + Math.abs(sd.dClose).toFixed(1) + ' d vs prior', tone(sd.dClose), [['Respond', sd.respond.toFixed(1) + ' d'], ['DPUs', sd.n.toLocaleString()]], sd.series.slice(0, YTD), 'service', sd.n < LIMIT_DPU ? 'Based on ' + sd.n + ' DPUs · limited data' : '');
     h += qcard('Are opportunities tied to execution plans?', fp(T.tied, 0), 'tied to CMiC jobs', fp(T.ep, 0) + ' have an execution plan', T.eps < 10 ? 'ct3-neu' : tone(T.ep - .5), [['Sold vs planned gap', fm(T.gap)], ['Opportunities', T.opps.toLocaleString()]], tie, 'demand', T.eps < 10 ? 'Based on ' + T.eps + ' execution plans · limited data' : '');
     var G = gvmData(baseO());
-    h += qcard('Is 02S growing with McCarthy?', (G.gap >= 0 ? '+' : '−') + Math.abs(G.gap * 100).toFixed(1), 'pp growth gap', '02S ' + fsp(G.gS) + ' · McCarthy ' + fsp(G.gM), tone(G.gap), [['02S share of McCarthy', fp(G.share)], ['Share vs prior year', fbps(G.dShare)]], G.series, 'ct3GoGvm()');
+    h += qcard('Is 02S growing with McCarthy?', (G.gap >= 0 ? '+' : '−') + Math.abs(G.gap * 100).toFixed(1), 'pp growth gap', '02S ' + fsp(G.gS) + ' · McCarthy ' + fsp(G.gM), tone(G.gap), [['02S share of McCarthy', fp(G.share)], ['Share vs prior year', fbps(G.dShare)], ['McCarthy self-perform civil', fsp(G.gC) + ' growth'], ['02S vs self-perform civil', (G.gapC >= 0 ? '+' : '−') + Math.abs(G.gapC * 100).toFixed(1) + ' pp']], G.series, 'ct3GoGvm()');
     return h + '</div>';
   }
   function utilBody() {
@@ -20960,19 +21088,21 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header><div><h2>From plan to outlook</h2><div class="ct3-q">Why the full-year ' + (isP ? 'profit after overhead' : 'revenue') + ' outlook differs from AOP</div></div><span class="ct3-sp"></span>' + seg('bridge', [['rev', 'Revenue'], ['pro', 'Profit']], CT3.bridge) + '</header>' + svg + '<div class="ct3-lg"><span>Bars start at ' + fm(base) + ' so the steps are visible.</span></div><div class="ct3-tw"><table class="ct3-t"><tbody>' + rows + '</tbody></table></div></section>';
   }
   function scFinancial() {
-    var S = ct3Sum(baseO()), O = ct3Out(baseO()), K3p = O.gmOut - O.ga;
+    var S = ct3Sum(baseO()), O = ct3Out(baseO()), K3p = O.gmOut - O.ga, cn = cmpName(CT3.f), ct = CT3.f.compare === 'aop' ? 'target' : cn;
     var h = head('financial', 'Financial', 'Plan to date and full-year outlook', '<button class="btn btn-ghost btn-sm" onclick="ct3Copy()">Copy as table</button>');
-    h += '<div class="ct3-ct">Year to date</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs plan', tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs plan', tone(S.opP - S.opT)) + '</div>';
+    h += '<div class="ct3-ct">Year to date</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs ' + cn, tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + '</div>';
     h += '<div class="ct3-ct">Full-year outlook<span class="ct3-sp"></span>' + methodTags() + '</div><div class="ct3-tiles">' + tile('F4', fm(O.out), 'Run rate ' + fm(O.rr) + '/mo', '') + tile('K3', fm(O.out - K3p), fp(1 - O.gmP) + ' of revenue direct', '') + tile('K4', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin', '') + '</div>';
-    h += '<div class="ct3-ct">Margin and plan gap</div><div class="ct3-tiles ct3-t4">' + tile('F2', fp(S.gmP), fbps(S.gmP - S.gmT) + ' vs target', tone(S.gmP - S.gmT)) + tile('F3', fp(S.opP), fbps(S.opP - S.opT) + ' vs plan', tone(S.opP - S.opT)) + tile('F5', fm(O.gmOut), fp(O.gmP) + ' margin', '') + tile('F6', fsm(O.gap), fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap)) + '</div>';
-    h += gvmBlock();
+    h += '<div class="ct3-ct">Margin and plan gap</div><div class="ct3-tiles ct3-t4">' + tile('F2', fp(S.gmP), fbps(S.gmP - S.gmT) + ' vs ' + ct, tone(S.gmP - S.gmT)) + tile('F3', fp(S.opP), fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + tile('F5', fm(O.gmOut), fp(O.gmP) + ' margin', '') + tile('F6', fsm(O.gap), fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap)) + '</div>';
+    h += wscBlock();
+    h += capexBlock();
+    h += lookBlock();
     h += bridgeBlock();
     h += '<section class="ct3-blk"><header><div><h2>By ' + DIM_NAME[CT3.view].toLowerCase() + '</h2></div><span class="ct3-sp"></span>' + seg('view', [['pillar', 'Pillar'], ['pl', 'Product line'], ['region', 'Region'], ['bu', 'Business unit'], ['ptype', 'Project type']], CT3.view) + '</header>' + finTable(CT3.view) + '</section>';
     return h;
   }
   function finTable(dim) {
-    var rows = groupList(dim), tot = ct3Sum(baseO()), totO = ct3Out(baseO());
-    var h = '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + DIM_NAME[dim] + '</th><th>Revenue</th><th>Plan</th><th>vs plan</th><th>Gross margin</th><th>vs target</th><th>Op. profit</th><th>FY outlook</th><th>vs AOP</th></tr></thead><tbody>';
+    var rows = groupList(dim), tot = ct3Sum(baseO()), totO = ct3Out(baseO()), cn = cmpName(CT3.f), cnH = cn.charAt(0).toUpperCase() + cn.slice(1), ct = CT3.f.compare === 'aop' ? 'target' : cn;
+    var h = '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + DIM_NAME[dim] + '</th><th>Revenue</th><th>' + cnH + '</th><th>vs ' + cn + '</th><th>Gross margin</th><th>vs ' + ct + '</th><th>Op. profit</th><th>FY outlook</th><th>vs AOP</th></tr></thead><tbody>';
     rows.forEach(function (g) {
       var s = ct3Sum(baseO(g.o)), oo = ct3Out(baseO(g.o));
       h += '<tr class="ct3-dr" onclick="ct3Drill(\'' + escH(jsq(g.k)) + '\')"><td><b>' + escH(g.k) + '</b>' + (g.sub ? '<small>' + escH(g.sub) + '</small>' : '') + '</td><td>' + fm(s.rev) + '</td><td>' + fm(s.aop) + '</td><td class="' + tone(s.gap) + '">' + fsp(s.aop ? s.rev / s.aop - 1 : 0) + '</td><td>' + fp(s.gmP) + '</td><td class="' + tone(s.gmP - s.gmT) + '">' + fbps(s.gmP - s.gmT) + '</td><td>' + fp(s.opP) + '</td><td>' + fm(oo.out) + '</td><td class="' + tone(oo.gap) + '">' + fsm(oo.gap) + '</td></tr>';
@@ -20986,11 +21116,12 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<div class="ct3-two"><section class="ct3-blk"><header><div><h2>Conversion by tier</h2></div></header><table class="ct3-t"><thead><tr><th>Pursuit tier</th><th>Planned</th><th>Sold</th><th>Conversion</th></tr></thead><tbody>' +
       P.tiers.map(function (t) { var pl = P.fy * 1.3 * P.share[t]; return '<tr><td><b>' + t + '</b></td><td>' + fm(pl) + '</td><td>' + fm(pl * P.conv[t]) + '</td><td>' + fp(P.conv[t], 0) + '</td></tr>'; }).join('') + '</tbody></table></section>' +
       '<section class="ct3-blk"><header><div><h2>Attach rate by pillar</h2></div></header>' + PILLARS.filter(function (p) { return f.pillar === 'All' || f.pillar === p.k; }).map(function (p) { var a = attach(baseO({ pillar: p.k, pl: 'All' })); return barRow(p.k, '', a, null, fp(a, 0), 'ct3-fn'); }).join('') + '</section></div>';
+    h += gvmBlock();
     var T = tieData(f), lw = T.epc < 10 ? 'Based on ' + T.epc + ' execution plans · limited data' : '';
     h += '<section class="ct3-blk"><header><div><h2>Opportunity to execution plan</h2><div class="ct3-q">How many opportunity dollars carry through to a plan · all opportunities, no time horizon</div></div></header><div class="ct3-tiles ct3-t4">' +
       tile('T4', fp(T.conv, 0), fm(T.epUsd) + ' of ' + fm(T.oppUsd) + ' · ' + T.epc + ' of ' + T.opps.toLocaleString() + ' opportunities', '', lw) + tile('T1', fp(T.tied, 0), fm(T.tiedUsd) + ' of ' + fm(T.oppUsd) + ' · ' + T.tiedCnt.toLocaleString() + ' of ' + T.opps.toLocaleString(), '') + tile('T2', fp(T.ep, 0), fm(T.epUsd) + ' of ' + fm(T.tiedUsd) + ' tied · ' + T.epc + ' of ' + T.tiedCnt.toLocaleString(), '', lw) + tile('T3', fm(T.gap), 'of ' + fm(T.soldEp) + ' sold with a plan', '', lw) + '</div>' +
       barRow('Total opportunities', '', 1, null, fm(T.oppUsd) + ' · ' + T.opps.toLocaleString(), 'ct3-fn') + barRow('Tied to a CMiC job', '', T.tied, null, fm(T.tiedUsd) + ' · ' + T.tiedCnt.toLocaleString(), 'ct3-fn') + barRow('With an execution plan', '', T.conv, null, fm(T.epUsd) + ' · ' + T.epc, 'ct3-fg') + warnLine('Opportunities have no start date or time horizon, so this is a snapshot of the whole book. The period selector does not apply here; only the historical accuracy block has its own period.') + '</section>';
-    h += walkBlock(T) + oppTable(T) + histBlock(f);
+    h += walkBlock(T) + covBlock(T) + oppTable(T) + histBlock(f) + lcBlock(f);
     return h;
   }
   function walkBlock(T) {
@@ -21096,6 +21227,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     }
     if (showEq) h += '<section class="ct3-blk"><header><div><h2>Owned vs rented</h2><div class="ct3-q">Share of equipment hours worked by owned fleet · ' + pLbl + '</div></div></header><div class="ct3-tiles ct3-t2">' + tile('O7', fp(utilData(f, 'all').own, 0), fp(1 - utilData(f, 'all').own, 0) + ' rented in from third parties', '') + '</div>' +
       utilData(f, 'all').eq.map(function (a) { return barRow(a.n, '', a.os, null, fp(a.os, 0) + ' owned', 'ct3-fn'); }).join('') + '</section>';
+    if (f.pillar === 'All') h += moreUtilBlock();
     return h;
   }
 
@@ -21113,6 +21245,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       line([{ v: sd.series.concat([null, null]), c: '#18181b' }], 560, 200) + '</section></div>';
     h += '<section class="ct3-blk"><header><div><h2>By pillar</h2></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar</th><th>Respond</th><th>Close</th><th>DPUs</th></tr></thead><tbody>' +
       sd.rows.map(function (r) { return '<tr class="ct3-dr" onclick="ct3Set(\'pillar\',\'' + jsq(r.k) + '\')"><td><b>' + r.k + '</b></td><td>' + r.r.toFixed(1) + ' d</td><td>' + r.c.toFixed(1) + ' d</td><td>' + r.n.toLocaleString() + (r.n < LIMIT_DPU ? ' <span class="ct3-tag ct3-lim">limited</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+    h += themesBlock(f);
     return h;
   }
 
@@ -21157,12 +21290,17 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     mbcjobs: ['McCarthy jobs: actuals, budgets, forecasts, change orders', 'CMiC', 'a', 'Job cost, budgets, billings and change orders are in the data warehouse.'],
     eqinv: ['Equipment, inventory and asset locations', 'T3 to Foundry', 'p', 'Yard Hub has generally accurate equipment, but not bulk inventory on hand.'],
     emptime: ['Employees and time capture', 'SuccessFactors, CMiC timesheets', 'a', 'Department assignments and craft vs. staff are available; mechanic time arrives with Phase 3.'],
-    execplans: ['Execution plans', 'Foundry Portal / Command Center', 'p', 'Planning items before orders. A pilot has been live since Oct 29.']
+    execplans: ['Execution plans', 'Foundry Portal / Command Center', 'p', 'Planning items before orders. A pilot has been live since Oct 29.'],
+    capex: ['CapEx: AOP, purchasing authorizations and actuals', 'Manual form (AOP) · CMiC (actuals)', 'm', 'AOP CapEx is loaded manually in v1. YTD actual is loaded from CMiC. Variance is calculated in Control Tower. Detailed categories are pending from the client.'],
+    lifecycle: ['Opportunity, bell ring, budget and fulfillment dates', 'Foundry, CMiC, Yard Hub', 'p', 'Needs the bell-ring, budget-conversion and fulfillment dates tied to each opportunity. Opportunity snapshots are not yet kept.'],
+    util: ['Utilization data for Prefab, Logistics and Procurement', 'Client data owner', 'x', 'Not yet received. Utilization views expand beyond equipment and professional services when it arrives.'],
+    cft: ['Client feedback tool (CFT) and portal feedback', 'To be confirmed', 'x', 'The client feedback tool is planned. Tool, launch date and data source are to be confirmed. Themes, NPS and ease of interaction depend on it.']
   };
+  var TABX = { demand: [['execplans', 'Plan coverage'], ['opps', 'Plan coverage, lifecycle timers'], ['lifecycle', 'Lifecycle timers']], operational: [['util', 'More utilization views']], service: [['cft', 'Feedback themes, NPS, ease of interaction']] };
   var DEPS = { F1: ['jobactuals', 'jobs', 'aop'], F2: ['jobactuals', 'eqcost', 'aop'], F3: ['jobactuals', 'ga02', 'gambc', 'gabud'], F4: ['billings', 'jobactuals'], F5: ['billings', 'jobactuals', 'eqcost'], F6: ['billings', 'jobactuals', 'aop'], F7: ['jobactuals', 'mbcjobs'],
     K1: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K2: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K3: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K4: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'],
     D2: ['opps', 'crm'], D3: ['crm', 'opps', 'mbcjobs', 'jobs'], T1: ['opps', 'crm', 'jobs'], T2: ['opps', 'jobs', 'execplans'], T3: ['opps', 'jobs', 'execplans'], T4: ['opps', 'jobs', 'execplans'], T5: ['opps', 'jobs', 'execplans', 'jobactuals'], T6: ['execplans', 'jobs', 'jobactuals', 'billings'],
-    O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv', 'execplans', 'emptime'], O6: ['billings', 'execplans', 'eqinv', 'emptime'], O7: ['eqinv', 'eqcost'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
+    O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv', 'execplans', 'emptime'], O6: ['billings', 'execplans', 'eqinv', 'emptime'], O7: ['eqinv', 'eqcost'], F8: ['jobactuals', 'billings', 'aop'], X1: ['capex'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
   function readyRows(sec) {
     return [DSD.ga02, DSD.gambc, DSD.gabud, ['Pillars and product lines', 'CMiC departments', 'a', 'Master data already in CMiC.'], DSD.billings, DSD.jobs, DSD.execplans, ['% complete forecasting, job-based lines', 'CMiC', 'n', 'Not yet in the data warehouse. Needed to forecast job-based product lines from the job forecast.'], DSD.jobactuals, DSD.aop];
   }
@@ -21172,6 +21310,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     else {
       var use = {}, order = []; hasUse = true; title += ' · ' + TABS[key].n;
       TABS[key].m.forEach(function (id) { (DEPS[id] || []).forEach(function (d) { if (!use[d]) { use[d] = []; order.push(d); } use[d].push(MET[id].n); }); });
+      (TABX[key] || []).forEach(function (x) { if (!use[x[0]]) { use[x[0]] = []; order.push(x[0]); } use[x[0]].push(x[1]); });
       rows = order.map(function (d) { return [DSD[d][0], DSD[d][1], DSD[d][2], DSD[d][3], use[d].join(', ')]; });
     }
     openModal(title, '<div class="ct3-mi"><p>This reflects near-term availability (pre-Phase 2).</p><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Dataset</th><th>Source</th><th>Status</th>' + (hasUse ? '<th>Used by</th>' : '') + '<th>Note</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td><b>' + escH(r[0]) + '</b></td><td>' + escH(r[1]) + '</td><td><span class="ct3-ds ct3-ds-' + r[2] + '">' + RDY_L[r[2]] + '</span></td>' + (hasUse ? '<td>' + escH(r[4]) + '</td>' : '') + '<td>' + escH(r[3]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>');
@@ -21207,7 +21346,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       return r;
     });
     return '<section class="ct3-blk"><header><div><h2>By pillar and product line <button class="ct3-dq ct3-dqs" title="Data behind this" aria-label="Data behind this" onclick="ct3Data(\'set:all\')">?</button></h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
+      '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
   }
   var CMP_EPS = [
     ['EP-03', 'VDC14', 'Southwest', 'EMP', [3.8, 4.2, 4.9], ['Feb', 'Feb', 'Feb'], ['Sep', 'Oct', 'Dec'], 0],
@@ -21234,10 +21373,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var out = [];
     CMP_EPS.forEach(function (r) {
       var P = r[4], first = -1; P.forEach(function (v, i) { if (i < 2 && first < 0 && v != null) first = i; });
-      var i0 = q === 'base' ? (first < 0 ? -1 : first) : +q - 1, a = i0 < 0 ? null : P[i0], b = P[2], st, mv = '', ta = i0 < 0 ? null : r[6][i0], tb = r[6][2];
+      var wkN = q.charAt(0) === 'w' ? +q.slice(1) : 0, i0 = q === 'base' ? (first < 0 ? 2 : first) : wkN ? 1 : +q - 1, a = P[i0], b = P[2], st, mv = '', ta = r[6][i0], tb = r[6][2];
+      if (wkN && a != null && b != null) a = a + (b - a) * [.9, .8, .65][wkN - 1];
       if (a == null && b != null) st = 'New'; else if (a != null && b == null) st = 'Removed'; else if (a == null) return;
       else if (r[7]) st = 'Concluded'; else if (Math.abs(a - b) > 1e-9 || ta !== tb) st = 'Changed'; else st = 'Unchanged';
-      out.push({ pillar: (PLS.filter(function (x) { return x.n === r[3]; })[0] || {}).pillar || 'Other', id: r[0], proj: r[1], reg: r[2], pl: r[3], base: first < 0 ? 'Next snapshot' : 'Q' + (first + 1) + ' FY26', a: a, b: b, ta: ta, tb: tb, st: st });
+      out.push({ pillar: (PLS.filter(function (x) { return x.n === r[3]; })[0] || {}).pillar || 'Other', id: r[0], proj: r[1], reg: r[2], pl: r[3], base: 'Bell-rung plan', a: a, b: b, ta: ta, tb: tb, st: st });
     });
     var ord = { New: 0, Changed: 1, Concluded: 2, Removed: 3, Unchanged: 4 }; out.sort(function (x, y) { return ord[x.st] - ord[y.st]; });
     return out;
@@ -21285,17 +21425,17 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (pj ? 'Region / project / plan' : 'Pillar / product line / plan') + '</th><th>Added</th><th>Changed</th><th>Concluded or removed</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th></tr></thead><tbody>' + tb + '</tbody></table></div>';
   }
   function cmpView() {
-    var opts = [['base', 'Each EP’s baseline']], taken = [];
-    [2, 1].forEach(function (q) { var rec = snapRec('tab:financial', q); if (rec) opts.push([String(q), 'Q' + q + ' FY26 snapshot'] ); });
+    var opts = [['base', 'Baseline (bell-rung plan)'], ['w1', VIEWS.w1[0]], ['w2', VIEWS.w2[0]], ['w3', VIEWS.w3[0]]];
+    [1, 2, 3, 4].forEach(function (q) { if (snapRec('tab:financial', q)) opts.push([String(q), 'Named · Q' + q + ' v1']); });
     var q = CT3.cq, rows = cmpRows(q), n = { New: 0, Changed: 0, Concluded: 0, Removed: 0, Unchanged: 0 }, net = 0;
     rows.forEach(function (r) { n[r.st]++; net += (r.b || 0) - (r.a || 0); });
-    var rec = q === 'base' ? null : snapRec('tab:financial', +q);
+    var wkQ = q.charAt(0) === 'w', rec = (q === 'base' || wkQ) ? null : snapRec('tab:financial', +q);
     var tl = function (l, v, sb) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts">' + sb + '</div></div>'; };
-    var h = '<section class="ct3-blk"><header><div><h2>Execution plans: then vs now</h2><div class="ct3-q">' + (q === 'base' ? 'Each plan compared with the first quarterly snapshot it was in' : 'Compared with the ' + (rec ? 'snapshot taken ' + rec.date : 'snapshot')) + ', against today</div></div><span class="ct3-sp"></span><div class="ct3-ha">' + seg('cq', opts, q) + '</div></header>';
-    h += '<div class="ct3-tiles ct3-t4">' + tl('Added', n.New, q === 'base' ? 'not baselined yet' : 'plans not in the snapshot') + tl('Changed', n.Changed, 'plan $ or timing moved') + tl('Concluded or removed', n.Concluded + n.Removed, n.Concluded + ' concluded · ' + n.Removed + ' removed') + tl('Net plan $ change', cmpS(net), 'across the plans below') + '</div>';
+    var h = '<section class="ct3-blk"><header><div><h2>Execution plans: then vs now</h2><div class="ct3-q">' + (q === 'base' ? 'Each plan compared with its baseline: what it said when it was bell-rung' : wkQ ? 'Compared with the weekly snapshot taken ' + VIEWS[q][2] : 'Compared with named snapshot Q' + q + ' v1' + (rec ? ', taken ' + rec.date : '')) + ', against the live view</div></div><span class="ct3-sp"></span><div class="ct3-ha">' + seg('cq', opts, q) + '</div></header>';
+    h += '<div class="ct3-tiles ct3-t4">' + (q === 'base' ? tl('Plans compared', rows.length, 'each against its own baseline') : tl('Added', n.New, 'plans not in the snapshot')) + tl('Changed', n.Changed, 'plan $ or timing moved') + tl('Concluded or removed', n.Concluded + n.Removed, n.Concluded + ' concluded · ' + n.Removed + ' removed') + tl('Net plan $ change', cmpS(net), 'across the plans below') + '</div>';
     h += '<div class="ct3-ha" style="margin:4px 0 10px"><b style="font-size:13px">Summary</b><span class="ct3-sp"></span>' + seg('cview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.cview) + '</div>' + cmpAgg(rows, CT3.cview);
     if (rec) h += '<div class="ct3-nt">' + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? 'Settings (methods) are unchanged since this snapshot.' : 'Settings have changed since this snapshot. See History for what changed and why.') + '</div>';
-    h += warnLine('Illustrative. Snapshots today store headline metrics only. To compare plans, each quarterly snapshot also needs to store the full EP data as it stood that day (plan $, dates, product line, project, status). An EP’s baseline is the first quarterly snapshot it appears in.');
+    h += warnLine('Illustrative. Each snapshot, weekly or named, keeps the full EP data as it stood that day (plan $, dates, product line, project, status) and the computed forecast. An EP’s baseline is what it said when it was bell-rung. It is kept with the plan and is not the first snapshot the plan appears in.');
     return h + '</section>' + cmpListBlock(rows);
   }
   var CMP_PP = 5;
@@ -21341,8 +21481,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var d = CT3.draft || (CT3.draft = cfgCopy(CT3.cfg)), dirty = !cfgSame(d, CT3.cfg), last = CT3.log[0];
     var h = '<div class="phead"><div><h1>Settings</h1><div class="meta"><span class="chip">Admin only</span></div></div></div>';
     h += '<div class="ct3-stt">' + [['cfg', 'Configuration'], ['cmp', 'Compare view']].map(function (t) { return '<button class="' + (CT3.stab === t[0] ? 'on' : '') + '" onclick="ct3Pref(\'stab\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
-    if (CT3.stab === 'cmp') return h + '<p class="ct3-sd">See how execution plans have changed since a past snapshot. Pick a quarterly snapshot, or compare each plan with its own baseline.</p>' + cmpView();
-    h += '<p class="ct3-sd">How every Control Tower number is built, set by pillar and product line. Changes apply to everyone who opens the Control Tower.</p>';
+    if (CT3.stab === 'cmp') return h + '<p class="ct3-sd">See how execution plans have changed. Pick a weekly snapshot (automatic), a named snapshot (taken by hand, likely quarterly), or compare each plan with its baseline: what it said when it was bell-rung.</p>' + cmpView();
+    h += '<p class="ct3-sd">How every Control Tower number is built, set by pillar and product line. Changes apply to everyone who opens the Control Tower. The forecast method for each product line is assumed to be set by pillar leads (to confirm with the client).</p>';
     h += '<div class="ct3-sv"><span class="ct3-dot' + (dirty ? ' dirty' : '') + '"></span><div class="ct3-svt">' + (dirty ? '<b>Unsaved changes.</b> You will be asked why you made each one.' : '<b>Saved for everyone.</b> Version ' + last.v + ', saved by ' + last.who + ' on ' + last.d + '.') + '</div><span class="ct3-sp"></span>' +
       (dirty ? '<button class="btn btn-ghost btn-sm" onclick="ct3SetDiscard()">Discard</button><button class="btn btn-dark btn-sm" onclick="ct3SetSave()">Save for everyone</button>' : '<button class="btn btn-ghost btn-sm" onclick="ct3Hist()">History</button>') + '</div>';
     var z = withAll(d, setSnap), S = z.S, O = z.O;
@@ -21383,6 +21523,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function ct3GateClose() { var g = $e('ct3-gate'); if (g && g.parentNode) g.parentNode.removeChild(g); }
   function ct3GoSet() { ct3GateClose(); CT3.screen = 'settings'; CT3.draft = CT3.role === 'admin' ? cfgCopy(CT3.cfg) : null; ct3Build(); ct3Render(); window.scrollTo(0, 0); }
   var SET_CSS = '.ct3-sel.chg{border-color:#d97706;background:#fffbeb}.ct3-rz{margin:0 0 14px}.ct3-rzt{font-size:13px;color:var(--g800,#27272a);margin-bottom:6px;line-height:1.45}.ct3-rsi{width:100%;flex:none}.ct3-rsi.bad{border-color:#dc2626}.ct3-lock{opacity:.62;pointer-events:none}.ct3-reason{flex:1 1 280px;min-width:200px;font:inherit;font-size:13px;border:1px solid var(--g250);border-radius:8px;padding:7px 10px;background:#fff}.ct3-wf-t{fill:var(--g700)}.ct3-wf-u{fill:#16a34a}.ct3-wf-d{fill:#dc2626}.ct3-wf-tx{fill:var(--g800,#27272a);font-size:12px;font-weight:700}.ct3-wf-lb{fill:var(--g500);font-size:11px}.ct3-wf-cn{stroke:var(--g400);stroke-dasharray:3 3}.ct3-wf-n{color:var(--g500)}.ct3-fcg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ct3-fcc{border:1px solid var(--g200);border-radius:12px;padding:16px 18px;background:var(--g50)}.ct3-fcc h3{font-size:14.5px;font-weight:700;margin:0 0 2px}.ct3-fl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g500);margin:16px 0 8px}.ct3-rgc{display:grid;gap:8px}.ct3-dq{display:inline-grid;place-items:center;width:32px;height:32px;border:1px solid var(--g250);border-radius:8px;background:#fff;color:var(--g700);font-size:14px;font-weight:700;line-height:1;transition:border-color .15s,box-shadow .15s}.ct3-dq:hover{border-color:var(--g400);color:var(--g900);box-shadow:0 2px 6px rgba(0,0,0,.08)}.ct3-dqs{width:22px;height:22px;border-radius:50%;font-size:12px;vertical-align:middle}.ct3-ds-p{background:#fef3c7;color:#92400e}.ct3-na{font-size:12px;color:var(--g400)}.ct3-ds{display:inline-flex;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}.ct3-ds-a{background:#dcfce7;color:#166534}.ct3-ds-m{background:#fef3c7;color:#92400e}.ct3-ds-n{background:var(--g100);color:var(--g600);box-shadow:inset 0 0 0 1px var(--g250)}.ct3-ds-x{background:#fee2e2;color:#991b1b}.ct3-sel{font:inherit;font-size:12.5px;color:var(--g700);border:1px solid var(--g250);border-radius:8px;padding:6px 8px;background:#fff;max-width:240px;width:100%}.ct3-sel.set{border-color:var(--charcoal);font-weight:600;color:var(--g900)}.ct3-pr td{background:var(--g50)}.ct3-pl td:first-child{padding-left:38px;color:var(--g700)}.ct3-ex{width:20px;color:var(--g500);margin-right:4px}.ct3-pr small{margin-left:8px;color:var(--g400)}.ct3-rs{display:inline-flex;background:rgba(24,24,27,.06);border-radius:11px;padding:3px;gap:2px}.ct3-rs button{font-size:12.5px;font-weight:600;color:var(--g600);padding:6px 12px;border-radius:8px;transition:background .15s,color .15s}.ct3-rs button:hover{color:var(--g900)}.ct3-rs button.on{background:#fff;color:var(--g900);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04)}.ct3-rl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--g500)}.ct3-ml{font-size:12px;color:var(--g500);margin:-6px 0 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.ct3-lnk{font-size:12px;font-weight:600;color:var(--red);padding:0}.ct3-lnk:hover{text-decoration:underline}' +
+    '.ct3-vb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 14px;margin:0 0 16px}.ct3-vb b{font-weight:700}@media (min-width:1101px){.ct3-qcs>.ct3-qc:nth-child(n+7){grid-column:span 3}}' +
     '.ct3-sd{font-size:14px;color:var(--g600);max-width:760px;margin:0 0 16px;line-height:1.55}.ct3-sv{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--g200);border-radius:14px;padding:14px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04);flex-wrap:wrap}.ct3-svt{font-size:13.5px;color:var(--g700)}.ct3-dot{width:10px;height:10px;border-radius:50%;background:#16a34a;flex:none}.ct3-dot.dirty{background:#d97706}' +
     '.ct3-stt{display:inline-flex;gap:2px;background:rgba(24,24,27,.06);border-radius:14px;padding:4px;margin:0 0 16px;flex-wrap:wrap}.ct3-stt button{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--g600);padding:9px 16px;border-radius:10px;transition:background .15s,color .15s}.ct3-stt button:hover{color:var(--g900)}.ct3-stt button.on{background:#fff;color:var(--g900);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04)}' +
     '.ct3-rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ct3-ro{text-align:left;border:1px solid var(--g250);border-radius:12px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:5px;transition:border-color .15s,box-shadow .15s}.ct3-ro:hover{border-color:var(--g400)}.ct3-ro.on{border-color:var(--charcoal);box-shadow:0 0 0 1px var(--charcoal)}.ct3-ro b{font-size:13.5px;display:flex;align-items:center;gap:9px}.ct3-ro b i{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--g400);display:inline-block;flex:none;box-sizing:border-box}.ct3-ro.on b i{border:5px solid var(--charcoal)}.ct3-ro span{font-size:12px;color:var(--g500);line-height:1.5;padding-left:24px}.ct3-ro.dis{opacity:.4;pointer-events:none}' +
@@ -21434,6 +21575,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function ct3Toast(t) { var d = document.createElement('div'); d.className = 'ct3-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2600); }
   function ct3Set(k, v) {
     var f = CT3.f; f[k] = v; CT3.open = null;
+    if (k === 'view' && f.compare === v) f.compare = 'aop';
     if (k === 'region') { f.sc = v; if (v !== 'All' && f.bu !== 'All' && !BUS[v].some(function (b) { return b.n === f.bu; })) f.bu = 'All'; }
     if (k === 'sc') { f.region = v; if (v !== 'All' && f.bu !== 'All' && !BUS[v].some(function (b) { return b.n === f.bu; })) f.bu = 'All'; }
     if (k === 'pillar' && !PLS.some(function (p) { return p.n === f.pl && (v === 'All' || p.pillar === v); })) f.pl = 'All';
@@ -21457,11 +21599,12 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     try { navigator.clipboard.writeText(lines.join('\n')).then(function () { ct3Toast('Copied'); }, function () { ct3Toast('Copy was blocked by the browser'); }); } catch (e) { ct3Toast('Copy was blocked by the browser'); }
   }
 
-  window.ct3Open = ct3Open; window.ct3Set = ct3Set; window.ct3Reset = ct3Reset; window.ct3Pref = ct3Pref; window.ct3Drill = ct3Drill; window.ct3Info = ct3Info; window.ct3Copy = ct3Copy; window.ct3Snaps = ct3Snaps; window.ct3Take = ct3Take; window.ct3Role = ct3Role; window.ct3SetDiscard = ct3SetDiscard; window.ct3SetSave = ct3SetSave; window.ct3Hist = ct3Hist; window.ct3GateClose = ct3GateClose; window.ct3GoSet = ct3GoSet; window.ct3Data = ct3Data; window.ct3Line = ct3Line; window.ct3SaveGo = ct3SaveGo; window.ct3SetExp = ct3SetExp; window.ct3SetExp = ct3SetExp;
+  window.ct3Terms = ct3Terms; window.ct3Open = ct3Open; window.ct3Set = ct3Set; window.ct3Reset = ct3Reset; window.ct3Pref = ct3Pref; window.ct3Drill = ct3Drill; window.ct3Info = ct3Info; window.ct3Copy = ct3Copy; window.ct3Snaps = ct3Snaps; window.ct3Take = ct3Take; window.ct3Role = ct3Role; window.ct3SetDiscard = ct3SetDiscard; window.ct3SetSave = ct3SetSave; window.ct3Hist = ct3Hist; window.ct3GateClose = ct3GateClose; window.ct3GoSet = ct3GoSet; window.ct3Data = ct3Data; window.ct3Line = ct3Line; window.ct3SaveGo = ct3SaveGo; window.ct3SetExp = ct3SetExp; window.ct3SetExp = ct3SetExp;
   window.ctNav = function (id) {
     if (!SCREENS_FN[id]) id = 'overview';
     if (id === 'settings') { if (CT3.role !== 'admin') id = 'overview'; else if (CT3.screen !== 'settings') { ct3Gate(); return; } }
     if (id !== 'settings') CT3.draft = null;
+    if (id !== 'overview' && id !== 'financial') { CT3.f.view = 'live'; if (CT3.f.compare === 'live') CT3.f.compare = 'aop'; }
     CT3.screen = id;
     if (id === 'operational') { if (CT3.f.pillar !== 'All' && !UTIL_TARGET[CT3.f.pillar]) { CT3.f.pillar = 'All'; CT3.f.pl = 'All'; } }
     ct3Build(); ct3Render(); window.scrollTo(0, 0);
