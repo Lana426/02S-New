@@ -20796,7 +20796,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header>' + (n ? '<span class="ct3-bn">' + n + '</span>' : '') + '<div><h2>' + title + '</h2>' + (q ? '<div class="ct3-q">' + q + '</div>' : '') + '</div><span class="ct3-sp"></span>' + (go ? '<button class="btn btn-ghost btn-sm" onclick="ctNav(\'' + go + '\')">' + goLabel + ' →</button>' : '') + '</header>' + body + '</section>';
   }
   function head(tab, title, sub, extra) {
-    return '<div class="phead"><div><h1>' + title + '</h1><div class="meta"><span class="chip">' + sub + '</span></div></div><div class="ct3-ha">' + (extra || '') + '<button class="btn btn-ghost btn-sm" onclick="ct3Terms()">Terms</button><button class="ct3-dq" title="Data behind this" aria-label="Data behind this" onclick="ct3Data(\'' + tab + '\')">?</button>' + camBtn('tab:' + tab, true) + '</div></div>' + (tab === 'overview' || tab === 'financial' ? methodLine() + viewBanner() : '');
+    return '<div class="phead"><div><h1>' + title + '</h1><div class="meta"><span class="chip">' + sub + '</span></div></div><div class="ct3-ha">' + (extra || '') + '<button class="btn btn-ghost btn-sm" onclick="ct3Terms()">Terms</button>' + camBtn('tab:' + tab, true) + '</div></div>' + (tab === 'overview' || tab === 'financial' ? methodLine() + viewBanner() : '');
   }
   function viewBanner() {
     var v = CT3.f.view; if (!vIsSnap(v)) return '';
@@ -20906,7 +20906,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   window.ct3GvmExp = function (k) { CT3.gexp[k] = !CT3.gexp[k]; ct3Render(); };
   function goSec(screen, id) { window.ctNav(screen); var e = $e(id); if (e) { var y = e.getBoundingClientRect().top + window.scrollY - 90; window.scrollTo(0, Math.max(0, y)); } }
-  window.ct3GoGvm = function () { goSec('demand', 'ct3-gvm'); };
+  window.ct3GoGvm = function () { CT3.dtab = 'grow'; goSec('demand', 'ct3-gvm'); };
   window.ct3GoWsc = function () { goSec('financial', 'ct3-wsc'); };
   window.ct3GoCapex = function () { goSec('financial', 'ct3-capex'); };
   window.ct3WscExp = function (k) { CT3.wexp[k] = !CT3.wexp[k]; ct3Render(); };
@@ -21111,18 +21111,19 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function scDemand() {
     var f = CT3.f, P = pipe(baseO()), A = attach(baseO());
-    var h = head('demand', 'Demand & adoption', 'Pipeline conversion and attach rate');
-    h += '<div class="ct3-tiles ct3-t2">' + tile('D2', fp(P.sold / P.planned, 0), P.soldCnt + ' of ' + P.cnt + ' opportunities', '') + tile('D3', fp(A, 0), 'of eligible McCarthy dollars', '') + '</div>';
-    h += '<div class="ct3-two"><section class="ct3-blk"><header><div><h2>Conversion by tier</h2></div></header><table class="ct3-t"><thead><tr><th>Pursuit tier</th><th>Planned</th><th>Sold</th><th>Conversion</th></tr></thead><tbody>' +
+    var h = head('demand', 'Demand & adoption', 'Pipeline conversion and attach rate'), pS = '', gS = '', eS = '', aS = '';
+    h += '<div class="ct3-stt">' + [['pipe', 'Pipeline & adoption'], ['ep', 'Execution plans'], ['acc', 'Accuracy'], ['grow', 'Growth vs McCarthy']].map(function (t) { return '<button class="' + ((CT3.dtab || 'pipe') === t[0] ? 'on' : '') + '" onclick="ct3Pref(\'dtab\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+    pS += '<div class="ct3-tiles ct3-t2">' + tile('D2', fp(P.sold / P.planned, 0), P.soldCnt + ' of ' + P.cnt + ' opportunities', '') + tile('D3', fp(A, 0), 'of eligible McCarthy dollars', '') + '</div>';
+    pS += '<div class="ct3-two"><section class="ct3-blk"><header><div><h2>Conversion by tier</h2></div></header><table class="ct3-t"><thead><tr><th>Pursuit tier</th><th>Planned</th><th>Sold</th><th>Conversion</th></tr></thead><tbody>' +
       P.tiers.map(function (t) { var pl = P.fy * 1.3 * P.share[t]; return '<tr><td><b>' + t + '</b></td><td>' + fm(pl) + '</td><td>' + fm(pl * P.conv[t]) + '</td><td>' + fp(P.conv[t], 0) + '</td></tr>'; }).join('') + '</tbody></table></section>' +
       '<section class="ct3-blk"><header><div><h2>Attach rate by pillar</h2></div></header>' + PILLARS.filter(function (p) { return f.pillar === 'All' || f.pillar === p.k; }).map(function (p) { var a = attach(baseO({ pillar: p.k, pl: 'All' })); return barRow(p.k, '', a, null, fp(a, 0), 'ct3-fn'); }).join('') + '</section></div>';
-    h += gvmBlock();
+    gS = gvmBlock();
     var T = tieData(f), lw = T.epc < 10 ? 'Based on ' + T.epc + ' execution plans · limited data' : '';
-    h += '<section class="ct3-blk"><header><div><h2>Opportunity to execution plan</h2><div class="ct3-q">How many opportunity dollars carry through to a plan · all opportunities, no time horizon</div></div></header><div class="ct3-tiles ct3-t4">' +
+    eS += '<section class="ct3-blk"><header><div><h2>Opportunity to execution plan</h2><div class="ct3-q">How many opportunity dollars carry through to a plan · all opportunities, no time horizon</div></div></header><div class="ct3-tiles ct3-t4">' +
       tile('T4', fp(T.conv, 0), fm(T.epUsd) + ' of ' + fm(T.oppUsd) + ' · ' + T.epc + ' of ' + T.opps.toLocaleString() + ' opportunities', '', lw) + tile('T1', fp(T.tied, 0), fm(T.tiedUsd) + ' of ' + fm(T.oppUsd) + ' · ' + T.tiedCnt.toLocaleString() + ' of ' + T.opps.toLocaleString(), '') + tile('T2', fp(T.ep, 0), fm(T.epUsd) + ' of ' + fm(T.tiedUsd) + ' tied · ' + T.epc + ' of ' + T.tiedCnt.toLocaleString(), '', lw) + tile('T3', fm(T.gap), 'of ' + fm(T.soldEp) + ' sold with a plan', '', lw) + '</div>' +
       barRow('Total opportunities', '', 1, null, fm(T.oppUsd) + ' · ' + T.opps.toLocaleString(), 'ct3-fn') + barRow('Tied to a CMiC job', '', T.tied, null, fm(T.tiedUsd) + ' · ' + T.tiedCnt.toLocaleString(), 'ct3-fn') + barRow('With an execution plan', '', T.conv, null, fm(T.epUsd) + ' · ' + T.epc, 'ct3-fg') + warnLine('Opportunities have no start date or time horizon, so this is a snapshot of the whole book. The period selector does not apply here; only the historical accuracy block has its own period.') + '</section>';
-    h += walkBlock(T) + covBlock(T) + oppTable(T) + histBlock(f) + lcBlock(f);
-    return h;
+    eS += walkBlock(T) + covBlock(T) + oppTable(T); aS = histBlock(f); pS += lcBlock(f);
+    return h + { pipe: pS, ep: eS, acc: aS, grow: gS }[CT3.dtab || 'pipe'];
   }
   function walkBlock(T) {
     var opp = T.oppUsd, tied = T.tiedUsd, ep = T.epUsd, epo = ep / (1 - W_EST), a = opp - tied, d = tied * W_OTH, b = tied - epo - d, e = epo - ep;
@@ -21345,7 +21346,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       });
       return r;
     });
-    return '<section class="ct3-blk"><header><div><h2>By pillar and product line <button class="ct3-dq ct3-dqs" title="Data behind this" aria-label="Data behind this" onclick="ct3Data(\'set:all\')">?</button></h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    return '<section class="ct3-blk"><header><div><h2>By pillar and product line</h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
   }
   var CMP_EPS = [
