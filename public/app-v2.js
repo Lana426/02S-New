@@ -20385,7 +20385,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   var ASSET_TYPES = [['Excavators', .71, .78], ['Telehandlers', .66, .71], ['Scissor & boom lifts', .62, .66], ['Generators & power', .58, .69], ['Light towers', .49, .58], ['Trailers & containers', .74, .81], ['Skid steers & loaders', .68, .73]];
   var SC_MOD = { 'Southwest': .04, 'Central': 0, 'Southern': -.05, 'Northern': -.02, 'National Programs': .03 };
   var SVC_LINES = [['Mapping', .81], ['Geospatial', .69], ['Visualization', .83], ['Building Automation Systems', .64], ['Infrared Thermography', .74]];
-  var UTIL_TARGET = { 'Equipment': .70, 'Professional services': .76 };
+  var UTIL_TARGET = { 'Equipment': .75, 'Professional services': .76 };
   var ATTACH = { 'Equipment': .64, 'Prefab': .41, 'Professional services': .33, 'Logistics': .52, 'Procurement': .27 };
   var QUARTERS = [{ q: 1, end: 'Mar 31', open: true }, { q: 2, end: 'Jun 30', open: true }, { q: 3, end: 'Sep 30', open: true }, { q: 4, end: 'Dec 31', open: false }];
 
