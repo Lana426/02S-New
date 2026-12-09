@@ -20334,26 +20334,28 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   };
   var TYPES = [{ k: 'Self-perform', w: .38, f: 1.02 }, { k: 'GC/GR', w: .62, f: .99 }];
   var GA_ACT = .096, GA_BUD = .092;
-  var FC_L = { rr3: 'Run rate · last 3 months', rrytd: 'Run rate · YTD average', pc: '% complete' }, CTC_L = { ytd: 'Hold YTD margin', plan: 'Plan margin' }, OH_L = { rev: 'By revenue', gm: 'By gross margin', none: 'None' };
+  var FC_L = { rr3: 'Run rate · last 3 months', rrytd: 'Run rate · YTD average', pc: '% complete', ep: 'Execution plan + opportunity' }, FY_L = { share: 'Opportunities + 02S share of McCarthy', rr: '02S run rate', rrm: '02S run rate, scaled with McCarthy growth' }, CTC_L = { ytd: 'Hold YTD margin', plan: 'Plan margin' }, OH_L = { rev: 'By revenue', gm: 'By gross margin', none: 'None' };
   var FIELD_L = { fc: 'Revenue forecast', ctc: 'Cost to complete', oh: 'Overhead' }, SET_L = { fc: FC_L, ctc: CTC_L, oh: OH_L };
   function withCfg(c, fn) { var sv = CT3.cfg; CT3.cfg = c; try { return fn(); } finally { CT3.cfg = sv; } }
   function withAll(c, fn) { var sf = CT3.f; CT3.f = DEF_F; try { return withCfg(c, fn); } finally { CT3.f = sf; } }
   var BASIS_DEF = { 'EMP': 'b', 'Fuel': 'b', 'CCEP': 'b', 'Fleet & Personnel Assets': 'b', 'Small Tools & Consumables': 'b', 'Site Services': 'c', 'Mapping': 'c', 'Geospatial': 'c', 'Visualization': 'c', 'Building Automation Systems': 'c', 'Infrared Thermography': 'c', 'Mechanical': 'c', 'Electrical': 'c', 'Steel': 'c', 'Concrete': 'c' };
-  var BASIS_L = { b: 'Run rate', c: '% complete' };
+  var BASIS_L = { b: 'Run rate', c: '% complete', e: 'Execution plan' };
   var TOCONF = { 'CCEP': 'Client sources disagree on whether CCEP is billings-based or job-based (open decision D11).', 'Fuel': 'Not marked available for run rate in the readiness grid.', 'Infrared Thermography': 'Not placed in the readiness map.' };
   function lineDef(p) { var c = BASIS_DEF[p.n] === 'c'; return { fc: c ? 'pc' : 'rr3', ctc: c ? 'plan' : 'ytd', oh: 'rev' }; }
-  function mkCfg() { var l = {}; PLS.forEach(function (p) { l[p.n] = lineDef(p); }); return { lines: l }; }
-  function cfgCopy(c) { var l = {}; for (var k in c.lines) l[k] = copy(c.lines[k]); return { lines: l }; }
-  function cfgSame(a, b) { return JSON.stringify(a.lines) === JSON.stringify(b.lines); }
+  function mkCfg() { var l = {}; PLS.forEach(function (p) { l[p.n] = lineDef(p); }); return { lines: l, fy: 'share' }; }
+  function cfgCopy(c) { var l = {}; for (var k in c.lines) l[k] = copy(c.lines[k]); return { lines: l, fy: c.fy || 'share' }; }
+  function cfgSame(a, b) { return JSON.stringify(a.lines) === JSON.stringify(b.lines) && (a.fy || 'share') === (b.fy || 'share'); }
   function lineCfg(p, c) { return (c || CT3.cfg).lines[p.n] || lineDef(p); }
-  function basisOf(p, c) { return lineCfg(p, c).fc === 'pc' ? 'c' : 'b'; }
+  function basisOf(p, c) { var f = lineCfg(p, c).fc; return f === 'pc' ? 'c' : f === 'ep' ? 'e' : 'b'; }
   function revMethod(p, c) { var f = lineCfg(p, c).fc; return f === 'pc' ? 'scaled' : f === 'rrytd' ? 'ytd' : '3m'; }
   function marMethod(p, c) { return lineCfg(p, c).ctc; }
-  function nOv(c) { var n = 0; PLS.forEach(function (p) { var d = lineDef(p), l = lineCfg(p, c); ['fc', 'ctc', 'oh'].forEach(function (k) { if (l[k] !== d[k]) n++; }); }); return n; }
-  function basisCounts(c, f) { var r = { b: 0, c: 0 }; PLS.forEach(function (p) { if (f && f.pillar && f.pillar !== 'All' && p.pillar !== f.pillar) return; if (f && f.pl && f.pl !== 'All' && p.n !== f.pl) return; r[basisOf(p, c)]++; }); return r; }
-  function cfgLabel(c) { var n = basisCounts(c), oh = PLS.filter(function (p) { return lineCfg(p, c).oh === 'rev'; }).length; return 'Run rate on ' + n.b + ' lines · % complete on ' + n.c + ' lines · Overhead on ' + oh + ' of ' + PLS.length + ' lines' + (nOv(c) ? ' · ' + nOv(c) + ' changes from default' : ''); }
+  function nOv(c) { var n = (c.fy || 'share') !== 'share' ? 1 : 0; PLS.forEach(function (p) { var d = lineDef(p), l = lineCfg(p, c); ['fc', 'ctc', 'oh'].forEach(function (k) { if (l[k] !== d[k]) n++; }); }); return n; }
+  function basisCounts(c, f) { var r = { b: 0, c: 0, e: 0 }; PLS.forEach(function (p) { if (f && f.pillar && f.pillar !== 'All' && p.pillar !== f.pillar) return; if (f && f.pl && f.pl !== 'All' && p.n !== f.pl) return; r[basisOf(p, c)]++; }); return r; }
+  function cfgLabel(c) { var n = basisCounts(c), oh = PLS.filter(function (p) { return lineCfg(p, c).oh === 'rev'; }).length; return 'Run rate on ' + n.b + ' lines · % complete on ' + n.c + ' lines' + (n.e ? ' · Execution plan on ' + n.e + (n.e === 1 ? ' line' : ' lines') : '') + ' · Overhead on ' + oh + ' of ' + PLS.length + ' lines' + (nOv(c) ? ' · ' + nOv(c) + ' changes from default' : ''); }
   var PLT = null, OHC = {};
   function plTot() { if (!PLT) { var svf = CT3.f; CT3.f = DEF_F; PLT = {}; PLS.forEach(function (p) { var a = ct3Agg({ pl: p.n }), r = 0, ap = 0, g = 0, ga = 0, i; for (i = 0; i < YTD; i++) { r += a.act[i]; ap += a.aop[i]; g += a.gm[i]; ga += a.gmA[i]; } PLT[p.n] = { act: r, aop: ap, gm: g, gmA: ga }; }); CT3.f = svf; } return PLT; }
+  var PLCOV = null;
+  function plCov(p) { if (!PLCOV) { var svf = CT3.f; CT3.f = DEF_F; try { PLCOV = {}; oppRows().forEach(function (r) { PLCOV[r.n] = r.opp ? Math.min(1, r.ep / r.opp) : 0; }); } finally { CT3.f = svf; } } return PLCOV[p.n] || 0; }
   function ohRates(c, kind) {
     var key = kind + PLS.map(function (p) { return lineCfg(p, c).oh; }).join('|');
     if (!OHC[key]) {
@@ -20493,9 +20495,10 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     else { ga = 0; gaB = 0; PLS.forEach(function (p) { if (o.pillar && o.pillar !== 'All' && p.pillar !== o.pillar) return; if (o.pl && o.pl !== 'All' && p.n !== o.pl) return; var q = ct3Agg(mix(o, { pl: p.n })); ga += sumM(q.act, ms) * ohRate(p, CT3.cfg, 'act'); gaB += (cs ? sumM(q.act, ms) * cr : sumM(q.aop, ms) * pf) * ohRate(p, CT3.cfg, 'bud'); }); }
     return { rev: rev, aop: aop, gap: rev - aop, gm: gm, gmP: rev ? gm / rev : 0, gmT: aop ? gmA / aop : 0, op: gm - ga, opP: rev ? (gm - ga) / rev : 0, opT: aop ? (gmA - gaB) / aop : 0 };
   }
-  function outCore(s, M, C, ytd, ytdGm, B) {
-    var rr, out, gmRem, ra, rc, k, ap = 0;
-    if (B === 'c') { for (k = 0; k < YTD; k++) ap += s.aop[k]; rr = (s.aop[10] + s.aop[11]) * (M === 'plan' ? 1 : (ap ? ytd / ap : 1)) / (12 - YTD); }
+  function outCore(s, M, C, ytd, ytdGm, B, cov) {
+    var rr, out, gmRem, ra, rc, k, ap = 0, pp;
+    if (B === 'e') { for (k = 0; k < YTD; k++) ap += s.aop[k]; pp = (s.aop[10] + s.aop[11]) * (ap ? ytd / ap : 1) / (12 - YTD); rr = (cov || 0) * pp + (1 - (cov || 0)) * (s.act[7] + s.act[8] + s.act[9]) / 3; }
+    else if (B === 'c') { for (k = 0; k < YTD; k++) ap += s.aop[k]; rr = (s.aop[10] + s.aop[11]) * (M === 'plan' ? 1 : (ap ? ytd / ap : 1)) / (12 - YTD); }
     else rr = M === 'ytd' ? ytd / YTD : M === '3m' ? (s.act[7] + s.act[8] + s.act[9]) / 3 : s.act[9];
     out = ytd + rr * (12 - YTD);
     if (C === 'plan') { ra = s.aop[10] + s.aop[11]; gmRem = ra ? (s.gmA[10] + s.gmA[11]) / ra : 0; }
@@ -20515,7 +20518,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
         if (o.pl && o.pl !== 'All' && p.n !== o.pl) return;
         var sp = ct3Agg(mix(o, { pl: p.n })), yy = 0, gg = 0, k;
         for (k = 0; k < YTD; k++) { yy += sp.act[k]; gg += sp.gm[k]; }
-        var cp = outCore(sp, revMethod(p), marMethod(p), yy, gg, basisOf(p));
+        var cp = outCore(sp, revMethod(p), marMethod(p), yy, gg, basisOf(p), plCov(p));
         c.rr += cp.rr; c.out += cp.out; c.gmOut += cp.gmOut; c.ga += cp.out * ohRate(p, CT3.cfg, 'act'); y2 += yy; g2 += gg;
       });
       c.gmRem = c.out - y2 ? (c.gmOut - g2) / (c.out - y2) : 0;
@@ -20809,7 +20812,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function methodTags() {
     var n = basisCounts(CT3.cfg, CT3.f), tg = function (t) { return '<span class="ct3-tag">' + t + '</span>'; };
-    return tg(PROFIT_BASIS) + (n.b ? tg('Run rate · ' + n.b + (n.b === 1 ? ' line' : ' lines')) : '') + (n.c ? tg('% complete · ' + n.c + (n.c === 1 ? ' line' : ' lines')) : '') + (n.c ? '<span class="ct3-ds ct3-ds-n" title="% complete forecasting data is not yet in the data warehouse">% complete lines are estimates in v1</span>' : '');
+    return tg(PROFIT_BASIS) + (n.b ? tg('Run rate · ' + n.b + (n.b === 1 ? ' line' : ' lines')) : '') + (n.c ? tg('% complete · ' + n.c + (n.c === 1 ? ' line' : ' lines')) : '') + (n.e ? tg('Execution plan · ' + n.e + (n.e === 1 ? ' line' : ' lines')) : '') + (n.c ? '<span class="ct3-ds ct3-ds-n" title="% complete forecasting data is not yet in the data warehouse">% complete lines are estimates in v1</span>' : '');
   }
   function methodLine() { return '<div class="ct3-ml"><span>How these numbers are built: ' + escH(cfgLabel(CT3.cfg)) + '</span>' + '<span class="ct3-tag">' + PROFIT_BASIS + '</span>' + (CT3.role === 'admin' ? '<button class="ct3-lnk" onclick="ctNav(\'settings\')">Edit in Settings</button>' : '') + '</div>'; }
 
@@ -20970,15 +20973,26 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return h + '<div class="ct3-fn2">Filters do not apply to CapEx. Drilldowns will be added once the detailed categories are received.</div></section>';
   }
   function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
+  function lookData() {
+    var o = baseO(), O = ct3Out(o), G = gvmData(o), m0 = mbcFy(o), gM = [.048, .045, .042], backed = [null, .71, .44, .23], yrs = ['FY26 outlook', 'FY27', 'FY28', 'FY29'], R = [{ m: m0, sh: m0 ? O.out / m0 : 0, rev: O.out }], fy = CT3.cfg.fy || 'share', i;
+    for (i = 1; i < 4; i++) {
+      var pr = R[i - 1], m = pr.m * (1 + gM[i - 1]), sh, rv;
+      if (fy === 'rr') { rv = pr.rev; sh = m ? rv / m : 0; }
+      else if (fy === 'rrm') { sh = pr.sh; rv = m * sh; }
+      else { sh = Math.max(.001, pr.sh + G.dShare * (i === 1 ? 1 : .8)); rv = m * sh; }
+      R.push({ m: m, sh: sh, rev: rv });
+    }
+    return { R: R, gM: gM, backed: backed, yrs: yrs, fy: fy };
+  }
   function lookBlock() {
-    var o = baseO(), O = ct3Out(o), G = gvmData(o), m0 = mbcFy(o), gM = [.048, .045, .042], backed = [null, .71, .44, .23], yrs = ['FY26 outlook', 'FY27', 'FY28', 'FY29'], R = [{ m: m0, sh: m0 ? O.out / m0 : 0, rev: O.out }], i;
-    for (i = 1; i < 4; i++) { var pr = R[i - 1], m = pr.m * (1 + gM[i - 1]), sh = Math.max(.001, pr.sh + G.dShare * (i === 1 ? 1 : .8)); R.push({ m: m, sh: sh, rev: m * sh }); }
+    var D = lookData(), R = D.R, gM = D.gM, backed = D.backed, yrs = D.yrs;
     var th = '<thead><tr><th></th>' + yrs.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead>';
-    var h = '<section class="ct3-blk"><header><div><h2>Three-year look ahead</h2><div class="ct3-q">Revenue forecast for FY27 to FY29 · based on current opportunities and 02S’s share of projected McCarthy revenue</div></div></header>';
+    var h = '<section class="ct3-blk"><header><div><h2>Three-year look ahead</h2><div class="ct3-q">Revenue forecast for FY27 to FY29 · ' + escH(FY_L[D.fy]) + '</div></div></header>';
+    h += '<div class="ct3-ml"><span>Future-year method: ' + escH(FY_L[D.fy]) + '</span>' + (CT3.role === 'admin' ? '<button class="ct3-lnk" onclick="ctNav(\'settings\')">Edit in Settings</button>' : '') + '</div>';
     h += '<div class="ct3-tw"><table class="ct3-t">' + th + '<tbody><tr><td>Assumed McCarthy revenue growth</td><td>–</td>' + gM.map(function (g) { return '<td>' + fsp(g) + '</td>'; }).join('') + '</tr><tr><td>McCarthy projected revenue</td>' + R.map(function (r) { return '<td>' + fm(r.m) + '</td>'; }).join('') + '</tr><tr><td>02S share of McCarthy revenue</td>' + R.map(function (r) { return '<td>' + fp(r.sh, 2) + '</td>'; }).join('') + '</tr><tr class="ct3-tot"><td><b>02S forecast revenue</b></td>' + R.map(function (r) { return '<td><b>' + fm(r.rev) + '</b></td>'; }).join('') + '</tr><tr><td>Growth vs prior year</td>' + R.map(function (r, k) { return '<td class="' + (k ? tone(r.rev - R[k - 1].rev) : '') + '">' + (k ? fsp(R[k - 1].rev ? r.rev / R[k - 1].rev - 1 : 0) : '–') + '</td>'; }).join('') + '</tr><tr><td>Of which backed by current opportunities</td>' + R.map(function (r, k) { return '<td>' + (k ? fm(r.rev * backed[k]) + '<small>' + fp(backed[k], 0) + ' of forecast</small>' : '–') + '</td>'; }).join('') + '</tr></tbody></table></div>';
     var pl = PILLARS.filter(function (p) { return CT3.f.pillar === 'All' || CT3.f.pillar === p.k; }), raw = pl.map(function (p) { var b = ct3Out(baseO({ pillar: p.k, pl: 'All' })).out; return R.map(function (r, k) { return b * (R[0].rev ? r.rev / R[0].rev : 1) * (1 + .03 * k * Math.sin(hsh(p.k))); }); }), tot = R.map(function (r, k) { return raw.reduce(function (a, x) { return a + x[k]; }, 0); });
     h += '<div class="ct3-ct" style="margin-top:14px">By pillar</div><div class="ct3-tw"><table class="ct3-t">' + th + '<tbody>' + pl.map(function (p, j) { return '<tr><td><b>' + escH(p.k) + '</b></td>' + R.map(function (r, k) { return '<td>' + fm(tot[k] ? raw[j][k] * r.rev / tot[k] : 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
-    return h + warnLine('Illustrative. The McCarthy revenue projection and the 02S share path are placeholders. The method (current opportunities plus 02S’s share of projected McCarthy revenue) is to be confirmed.') + '</section>';
+    return h + warnLine('Illustrative. The McCarthy revenue projection and growth assumptions are placeholders. ' + { share: 'Method: current opportunities plus 02S’s share of projected McCarthy revenue (to be confirmed).', rr: 'Method: 02S holds this year’s run rate flat, whatever McCarthy does.', rrm: 'Method: 02S keeps its current share, so it grows in line with McCarthy.' }[D.fy]) + '</section>';
   }
   function covBlock(T) {
     var t = T.tot, cov = t.opp ? t.ep / t.opp : 0, rows = T.rows;
@@ -20986,10 +21000,10 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<div class="ct3-tiles ct3-t4">' + ptile('Opportunity $', fm(t.opp), 'all opportunities') + ptile('Detailed in EPs', fm(t.ep), 'carried into an execution plan') + ptile('Remainder, not yet detailed', fm(t.opp - t.ep), 'forecast from the opportunity') + ptile('Plan coverage', fp(cov, 0), fm(t.ep) + ' of ' + fm(t.opp)) + '</div>';
     h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Product line</th><th>Opportunity $</th><th>Detailed in EPs</th><th>Remainder</th><th>Coverage</th><th>Forecast based on</th><th>Profit based on</th></tr></thead><tbody>' + rows.map(function (r) {
       var c = r.opp ? r.ep / r.opp : 0, hy = c >= .06;
-      return '<tr><td><b>' + escH(r.n) + '</b><small>' + escH(r.pillar) + '</small></td><td>' + fm(r.opp) + '</td><td>' + fm(r.ep) + '</td><td>' + fm(r.opp - r.ep) + '</td><td>' + fp(c, 0) + '</td><td>' + (hy ? 'Execution plans for the detailed part, opportunity for the rest' : 'Opportunity only') + '</td><td>' + (hy ? 'Plan margin for the detailed part, blended historical rates for the rest' : 'Blended historical rates') + '</td></tr>';
+      return '<tr><td><b>' + escH(r.n) + '</b><small>' + escH(r.pillar) + '</small></td><td>' + fm(r.opp) + '</td><td>' + fm(r.ep) + '</td><td>' + fm(r.opp - r.ep) + '</td><td>' + fp(c, 0) + '</td><td>' + escH(FC_L[lineCfg({ n: r.n }).fc]) + (lineCfg({ n: r.n }).fc !== 'ep' && hy ? '<small>Coverage is high enough for execution plans</small>' : '') + '</td><td>' + (lineCfg({ n: r.n }).fc === 'ep' ? 'Plan margin for the detailed part, blended historical rates for the rest' : 'Blended historical rates') + '</td></tr>';
     }).join('') + '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + fm(t.opp) + '</td><td>' + fm(t.ep) + '</td><td>' + fm(t.opp - t.ep) + '</td><td>' + fp(cov, 0) + '</td><td></td><td></td></tr></tbody></table></div>';
     h += '<div class="ct3-nt">Nothing is counted twice. A $100M opportunity with a $15M execution plan forecasts $100M: $15M from the plan and $85M from the opportunity.</div>';
-    return h + warnLine('Illustrative. In v1 a product line moves to plan-based forecasting once it has filled out execution plans (shown here as 6% or more of its opportunity dollars). Execution plans are a pilot that started Oct 29.') + '</section>';
+    return h + warnLine('Illustrative. In v1 a product line moves to plan-based forecasting once it has filled out execution plans (shown here as 6% or more of its opportunity dollars). Execution plans are a pilot that started Oct 29. The forecast method for each line is set in Settings.') + '</section>';
   }
   var LC = { 'Equipment': [28, 12, 19], 'Prefab': [46, 24, 38], 'Professional services': [33, 15, 22], 'Logistics': [24, 9, 14], 'Procurement': [39, 21, 29] };
   var LC_L = ['Opportunity created → bell ring', 'Bell ring → converted to budget', 'Approved budget → fulfillment'];
@@ -21058,17 +21072,17 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
 
   /* ───────── plan-to-outlook bridge ───────── */
   function ct3Bridge(o) {
-    var R = { rev: { aop: 0, ytd: 0, rb: 0, rc: 0 }, pro: { aop: 0, ytd: 0, rb: 0, rc: 0 } };
+    var R = { rev: { aop: 0, ytd: 0, rb: 0, rc: 0, re: 0 }, pro: { aop: 0, ytd: 0, rb: 0, rc: 0, re: 0 } };
     PLS.forEach(function (p) {
       if (o.pillar && o.pillar !== 'All' && p.pillar !== o.pillar) return;
       if (o.pl && o.pl !== 'All' && p.n !== o.pl) return;
       var sp = ct3Agg(mix(o, { pl: p.n })), yy = 0, gg = 0, ay = 0, ag = 0, k, ar = sp.aop[10] + sp.aop[11], agr = sp.gmA[10] + sp.gmA[11];
       for (k = 0; k < YTD; k++) { yy += sp.act[k]; gg += sp.gm[k]; ay += sp.aop[k]; ag += sp.gmA[k]; }
-      var c = outCore(sp, revMethod(p), marMethod(p), yy, gg, basisOf(p)), key = basisOf(p) === 'c' ? 'rc' : 'rb', remR = c.out - yy, remG = c.gmOut - gg;
+      var c = outCore(sp, revMethod(p), marMethod(p), yy, gg, basisOf(p), plCov(p)), key = basisOf(p) === 'c' ? 'rc' : basisOf(p) === 'e' ? 're' : 'rb', remR = c.out - yy, remG = c.gmOut - gg;
       R.rev.aop += ay + ar; R.rev.ytd += yy - ay; R.rev[key] += remR - ar;
       var ra = ohRate(p, CT3.cfg, 'act'), rb = ohRate(p, CT3.cfg, 'bud'); R.pro.aop += (ag + agr) - (ay + ar) * rb; R.pro.ytd += (gg - yy * ra) - (ag - ay * rb); R.pro[key] += (remG - remR * ra) - (agr - ar * rb);
     });
-    ['rev', 'pro'].forEach(function (m) { R[m].out = R[m].aop + R[m].ytd + R[m].rb + R[m].rc; });
+    ['rev', 'pro'].forEach(function (m) { R[m].out = R[m].aop + R[m].ytd + R[m].rb + R[m].rc + R[m].re; });
     return R;
   }
   function bridgeBlock() {
@@ -21076,6 +21090,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var st = [['Plan', 'Plan (AOP)', R.aop, 't', 'Full-year plan'], ['Year to date', 'Year to date vs plan', R.ytd, 'd', 'Actual so far less plan so far']];
     if (n.b) st.push(['Run-rate lines', 'Run-rate lines, rest of year', R.rb, 'd', n.b + (n.b === 1 ? ' line' : ' lines') + ' · run rate vs plan for Nov and Dec']);
     if (n.c) st.push(['% complete lines', '% complete lines, rest of year', R.rc, 'd', n.c + (n.c === 1 ? ' line' : ' lines') + ' · job-based, % complete vs plan for Nov and Dec']);
+    if (n.e) st.push(['Execution-plan lines', 'Execution-plan lines, rest of year', R.re, 'd', n.e + (n.e === 1 ? ' line' : ' lines') + ' · detailed plans plus opportunity vs plan for Nov and Dec']);
     st.push(['Outlook', 'Full-year outlook', R.out, 't', 'Plan plus the steps above']);
     var lv = [], cum = R.aop, i, lo = R.aop, hi = R.aop;
     st.forEach(function (x, k) { if (x[3] === 'd') { lv.push([cum, cum + x[2]]); cum += x[2]; } else lv.push([null, x[2]]); var lvl2 = x[3] === 't' ? x[2] : cum; lo = Math.min(lo, lvl2); hi = Math.max(hi, lvl2); });
@@ -21264,10 +21279,10 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function setTile(l, v, sub) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts">' + sub + '</div></div>'; }
   function setVals(d) {
-    return withAll(d, function () { return { HP: mval('K2', DEF_F), F3: mval('F3', DEF_F), F4: mval('F4', DEF_F), K3: mval('K3', DEF_F), K4: mval('K4', DEF_F) }; });
+    return withAll(d, function () { return { HP: mval('K2', DEF_F), F3: mval('F3', DEF_F), F4: mval('F4', DEF_F), K3: mval('K3', DEF_F), K4: mval('K4', DEF_F), FY: lookData().R[3].rev }; });
   }
   function setPreview(d) {
-    var a = setVals(CT3.cfg), b = setVals(d), rows = [['HP', 'Profit, year to date', 'm'], ['F3', 'Operating margin, year to date', 'p'], ['F4', 'Full-year revenue outlook', 'm'], ['K3', 'Full-year cost outlook', 'm'], ['K4', 'Full-year profit outlook', 'm']];
+    var a = setVals(CT3.cfg), b = setVals(d), rows = [['HP', 'Profit, year to date', 'm'], ['F3', 'Operating margin, year to date', 'p'], ['F4', 'Full-year revenue outlook', 'm'], ['K3', 'Full-year cost outlook', 'm'], ['K4', 'Full-year profit outlook', 'm'], ['FY', 'FY29 revenue forecast', 'm']];
     return '<table class="ct3-t"><thead><tr><th>Number</th><th>As saved</th><th>As set here</th><th>Change</th></tr></thead><tbody>' + rows.map(function (r) {
       var x = a[r[0]], y = b[r[0]], same = Math.abs(x - y) < 1e-9, f = r[2] === 'm' ? fm : function (v) { return fp(v); };
       return '<tr><td>' + r[1] + '</td><td>' + f(x) + '</td><td><b>' + f(y) + '</b></td><td class="' + (same ? '' : tone(y - x)) + '">' + (same ? '–' : r[2] === 'm' ? fsm(y - x) : fbps(y - x)) + '</td></tr>';
@@ -21327,10 +21342,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       var a = lineCfg(p, c), b = lineCfg(p, d);
       ['fc', 'ctc', 'oh'].forEach(function (f) { if (a[f] === b[f]) return; var k = f + '|' + a[f] + '|' + b[f]; if (!g[k]) { g[k] = { f: f, from: a[f], to: b[f], lines: [] }; order.push(k); } g[k].lines.push(p.n); });
     }); });
+    if ((c.fy || 'share') !== (d.fy || 'share')) { order.push('fy'); g.fy = { f: 'fy', t: 'Future-year forecast: changed from ' + FY_L[c.fy || 'share'] + ' to ' + FY_L[d.fy || 'share'] }; return order.map(function (k) { var x = g[k]; if (k !== 'fy') x.t = FIELD_L[x.f] + ': ' + x.lines.join(', ') + ' changed from ' + SET_L[x.f][x.from] + ' to ' + SET_L[x.f][x.to]; return x; }); }
     return order.map(function (k) { var x = g[k]; x.t = FIELD_L[x.f] + ': ' + x.lines.join(', ') + ' changed from ' + SET_L[x.f][x.from] + ' to ' + SET_L[x.f][x.to]; return x; });
   }
   function setLineTable(d) {
-    var OPT = { fc: [['rr3', FC_L.rr3], ['rrytd', FC_L.rrytd], ['pc', FC_L.pc]], ctc: [['ytd', CTC_L.ytd], ['plan', CTC_L.plan], ['fcac', 'Job forecast (not yet available)', 1]], oh: [['rev', OH_L.rev], ['gm', OH_L.gm], ['none', OH_L.none]] };
+    var OPT = { fc: [['rr3', FC_L.rr3], ['rrytd', FC_L.rrytd], ['pc', FC_L.pc], ['ep', FC_L.ep]], ctc: [['ytd', CTC_L.ytd], ['plan', CTC_L.plan], ['fcac', 'Job forecast (not yet available)', 1]], oh: [['rev', OH_L.rev], ['gm', OH_L.gm], ['none', OH_L.none]] };
     function sel(f, vals, saved, fn) {
       var uniq = {}; vals.forEach(function (v) { uniq[v] = 1; }); var mixed = Object.keys(uniq).length > 1, cur = mixed ? '' : vals[0], chg = vals.some(function (v, i) { return v !== saved[i]; });
       return '<select class="ct3-sel' + (chg ? ' chg' : '') + '" onchange="' + fn + '(\'' + f + '\',this.value)">' + (mixed ? '<option value="" disabled selected>Mixed</option>' : '') + OPT[f].map(function (o) { return '<option value="' + o[0] + '"' + (o[2] ? ' disabled' : '') + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
@@ -21350,8 +21366,15 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       return r;
     });
     return '<section class="ct3-blk"><header><div><h2>By pillar and product line</h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
+      '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Execution plan + opportunity: the detailed part of a line’s opportunity dollars is forecast from its execution plans, and the rest from the opportunity at the recent run rate. It suits lines with high plan coverage (see Plan coverage on Demand &amp; adoption).</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
   }
+  function setFyBlock(d) {
+    var cur = d.fy || 'share', sv = CT3.cfg.fy || 'share', D = { share: 'Current opportunities, plus 02S’s share of projected McCarthy revenue. The share moves with what the pipeline shows.', rr: '02S alone: this year’s outlook is held flat. McCarthy growth is ignored.', rrm: '02S scaled with McCarthy: 02S keeps its share of McCarthy revenue, so it grows when McCarthy grows.' };
+    return '<section class="ct3-blk"><header><div><h2>Future years</h2><div class="ct3-q">How FY27 to FY29 revenue is forecast. The current year is set above, by product line.</div></div></header>' +
+      '<div class="ct3-ml"><span>Future-year method</span><select class="ct3-sel' + (cur !== sv ? ' chg' : '') + '" onchange="ct3Fy(this.value)">' + Object.keys(FY_L).map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + FY_L[k] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ct3-nt">' + D[cur] + '</div><div class="ct3-nt">Used by the Three-year look ahead on Financial. You can forecast this year one way and future years another.</div>' + warnLine('Illustrative. McCarthy growth rates are placeholders until the client provides them.') + '</section>';
+  }
+  window.ct3Fy = function (v) { if (CT3.role !== 'admin' || !CT3.draft || !FY_L[v]) return; CT3.draft.fy = v; ct3Render(); };
   var CMP_EPS = [
     ['EP-03', 'VDC14', 'Southwest', 'EMP', [3.8, 4.2, 4.9], ['Feb', 'Feb', 'Feb'], ['Sep', 'Oct', 'Dec'], 0],
     ['EP-14', 'VDC14', 'Southwest', 'Small Tools & Consumables', [.5, .6, .8], ['Feb', 'Feb', 'Feb'], ['Sep', 'Oct', 'Dec'], 0],
@@ -21491,7 +21514,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       (dirty ? '<button class="btn btn-ghost btn-sm" onclick="ct3SetDiscard()">Discard</button><button class="btn btn-dark btn-sm" onclick="ct3SetSave()">Save for everyone</button>' : '<button class="btn btn-ghost btn-sm" onclick="ct3Hist()">History</button>') + '</div>';
     var z = withAll(d, setSnap), S = z.S, O = z.O;
     h += '<div class="ct3-tiles">' + setTile('Full-year revenue outlook', fm(O.out), fsp(O.gap / O.fyAop) + ' vs AOP') + setTile('Full-year profit outlook', fm(z.K4), fp(z.K4 / O.out) + ' margin') + setTile('Operating margin, year to date', fp(S.opP), fbps(S.opP - S.opT) + ' vs plan') + '</div>';
-    h += setLineTable(d);
+    h += setLineTable(d) + setFyBlock(d);
     h += '<section class="ct3-blk"><header><div><h2>What this does to the numbers</h2><div class="ct3-q">All regions, all pillars, year to date and full-year outlook</div></div></header>' + setPreview(d) + '<div class="ct3-nt">Quarterly snapshots already taken keep the method they were taken with.</div></section>';
     return h;
   }
