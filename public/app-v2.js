@@ -20342,14 +20342,16 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   var BASIS_L = { b: 'Run rate', c: '% complete', e: 'Execution plan' };
   var TOCONF = { 'CCEP': 'Client sources disagree on whether CCEP is billings-based or job-based (open decision D11).', 'Fuel': 'Not marked available for run rate in the readiness grid.', 'Infrared Thermography': 'Not placed in the readiness map.' };
   function lineDef(p) { var c = BASIS_DEF[p.n] === 'c'; return { fc: c ? 'pc' : 'rr3', ctc: c ? 'plan' : 'ytd', oh: 'rev' }; }
-  function mkCfg() { var l = {}; PLS.forEach(function (p) { l[p.n] = lineDef(p); }); return { lines: l, fy: 'share' }; }
-  function cfgCopy(c) { var l = {}; for (var k in c.lines) l[k] = copy(c.lines[k]); return { lines: l, fy: c.fy || 'share' }; }
-  function cfgSame(a, b) { return JSON.stringify(a.lines) === JSON.stringify(b.lines) && (a.fy || 'share') === (b.fy || 'share'); }
+  function mkCfg() { var l = {}; PLS.forEach(function (p) { l[p.n] = lineDef(p); }); return { lines: l, fy: ['share', 'share', 'share'] }; }
+  function fyArr(c) { var a = (c && c.fy) || []; return [0, 1, 2].map(function (i) { return FY_L[a[i]] ? a[i] : 'share'; }); }
+  var FY_YR = ['FY27', 'FY28', 'FY29'];
+  function cfgCopy(c) { var l = {}; for (var k in c.lines) l[k] = copy(c.lines[k]); return { lines: l, fy: fyArr(c) }; }
+  function cfgSame(a, b) { return JSON.stringify(a.lines) === JSON.stringify(b.lines) && fyArr(a).join() === fyArr(b).join(); }
   function lineCfg(p, c) { return (c || CT3.cfg).lines[p.n] || lineDef(p); }
   function basisOf(p, c) { var f = lineCfg(p, c).fc; return f === 'pc' ? 'c' : f === 'ep' ? 'e' : 'b'; }
   function revMethod(p, c) { var f = lineCfg(p, c).fc; return f === 'pc' ? 'scaled' : f === 'rrytd' ? 'ytd' : '3m'; }
   function marMethod(p, c) { return lineCfg(p, c).ctc; }
-  function nOv(c) { var n = (c.fy || 'share') !== 'share' ? 1 : 0; PLS.forEach(function (p) { var d = lineDef(p), l = lineCfg(p, c); ['fc', 'ctc', 'oh'].forEach(function (k) { if (l[k] !== d[k]) n++; }); }); return n; }
+  function nOv(c) { var n = fyArr(c).filter(function (x) { return x !== 'share'; }).length; PLS.forEach(function (p) { var d = lineDef(p), l = lineCfg(p, c); ['fc', 'ctc', 'oh'].forEach(function (k) { if (l[k] !== d[k]) n++; }); }); return n; }
   function basisCounts(c, f) { var r = { b: 0, c: 0, e: 0 }; PLS.forEach(function (p) { if (f && f.pillar && f.pillar !== 'All' && p.pillar !== f.pillar) return; if (f && f.pl && f.pl !== 'All' && p.n !== f.pl) return; r[basisOf(p, c)]++; }); return r; }
   function cfgLabel(c) { var n = basisCounts(c), oh = PLS.filter(function (p) { return lineCfg(p, c).oh === 'rev'; }).length; return 'Run rate on ' + n.b + ' lines · % complete on ' + n.c + ' lines' + (n.e ? ' · Execution plan on ' + n.e + (n.e === 1 ? ' line' : ' lines') : '') + ' · Overhead on ' + oh + ' of ' + PLS.length + ' lines' + (nOv(c) ? ' · ' + nOv(c) + ' changes from default' : ''); }
   var PLT = null, OHC = {};
@@ -20974,11 +20976,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
   function lookData() {
-    var o = baseO(), O = ct3Out(o), G = gvmData(o), m0 = mbcFy(o), gM = [.048, .045, .042], backed = [null, .71, .44, .23], yrs = ['FY26 outlook', 'FY27', 'FY28', 'FY29'], R = [{ m: m0, sh: m0 ? O.out / m0 : 0, rev: O.out }], fy = CT3.cfg.fy || 'share', i;
+    var o = baseO(), O = ct3Out(o), G = gvmData(o), m0 = mbcFy(o), gM = [.048, .045, .042], backed = [null, .71, .44, .23], yrs = ['FY26 outlook', 'FY27', 'FY28', 'FY29'], R = [{ m: m0, sh: m0 ? O.out / m0 : 0, rev: O.out }], fy = fyArr(CT3.cfg), i;
     for (i = 1; i < 4; i++) {
       var pr = R[i - 1], m = pr.m * (1 + gM[i - 1]), sh, rv;
-      if (fy === 'rr') { rv = pr.rev; sh = m ? rv / m : 0; }
-      else if (fy === 'rrm') { sh = pr.sh; rv = m * sh; }
+      if (fy[i - 1] === 'rr') { rv = pr.rev; sh = m ? rv / m : 0; }
+      else if (fy[i - 1] === 'rrm') { sh = pr.sh; rv = m * sh; }
       else { sh = Math.max(.001, pr.sh + G.dShare * (i === 1 ? 1 : .8)); rv = m * sh; }
       R.push({ m: m, sh: sh, rev: rv });
     }
@@ -20987,12 +20989,12 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function lookBlock() {
     var D = lookData(), R = D.R, gM = D.gM, backed = D.backed, yrs = D.yrs;
     var th = '<thead><tr><th></th>' + yrs.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead>';
-    var h = '<section class="ct3-blk"><header><div><h2>Three-year look ahead</h2><div class="ct3-q">Revenue forecast for FY27 to FY29 · ' + escH(FY_L[D.fy]) + '</div></div></header>';
-    h += '<div class="ct3-ml"><span>Future-year method: ' + escH(FY_L[D.fy]) + '</span>' + (CT3.role === 'admin' ? '<button class="ct3-lnk" onclick="ctNav(\'settings\')">Edit in Settings</button>' : '') + '</div>';
+    var h = '<section class="ct3-blk"><header><div><h2>Three-year look ahead</h2><div class="ct3-q">Revenue forecast for FY27 to FY29 · method set per year</div></div></header>';
+    h += '<div class="ct3-ml"><span>Future-year method: ' + D.fy.map(function (m, k) { return FY_YR[k] + ' ' + escH(FY_L[m]); }).join(' · ') + '</span>' + (CT3.role === 'admin' ? '<button class="ct3-lnk" onclick="ctNav(\'settings\')">Edit in Settings</button>' : '') + '</div>';
     h += '<div class="ct3-tw"><table class="ct3-t">' + th + '<tbody><tr><td>Assumed McCarthy revenue growth</td><td>–</td>' + gM.map(function (g) { return '<td>' + fsp(g) + '</td>'; }).join('') + '</tr><tr><td>McCarthy projected revenue</td>' + R.map(function (r) { return '<td>' + fm(r.m) + '</td>'; }).join('') + '</tr><tr><td>02S share of McCarthy revenue</td>' + R.map(function (r) { return '<td>' + fp(r.sh, 2) + '</td>'; }).join('') + '</tr><tr class="ct3-tot"><td><b>02S forecast revenue</b></td>' + R.map(function (r) { return '<td><b>' + fm(r.rev) + '</b></td>'; }).join('') + '</tr><tr><td>Growth vs prior year</td>' + R.map(function (r, k) { return '<td class="' + (k ? tone(r.rev - R[k - 1].rev) : '') + '">' + (k ? fsp(R[k - 1].rev ? r.rev / R[k - 1].rev - 1 : 0) : '–') + '</td>'; }).join('') + '</tr><tr><td>Of which backed by current opportunities</td>' + R.map(function (r, k) { return '<td>' + (k ? fm(r.rev * backed[k]) + '<small>' + fp(backed[k], 0) + ' of forecast</small>' : '–') + '</td>'; }).join('') + '</tr></tbody></table></div>';
     var pl = PILLARS.filter(function (p) { return CT3.f.pillar === 'All' || CT3.f.pillar === p.k; }), raw = pl.map(function (p) { var b = ct3Out(baseO({ pillar: p.k, pl: 'All' })).out; return R.map(function (r, k) { return b * (R[0].rev ? r.rev / R[0].rev : 1) * (1 + .03 * k * Math.sin(hsh(p.k))); }); }), tot = R.map(function (r, k) { return raw.reduce(function (a, x) { return a + x[k]; }, 0); });
     h += '<div class="ct3-ct" style="margin-top:14px">By pillar</div><div class="ct3-tw"><table class="ct3-t">' + th + '<tbody>' + pl.map(function (p, j) { return '<tr><td><b>' + escH(p.k) + '</b></td>' + R.map(function (r, k) { return '<td>' + fm(tot[k] ? raw[j][k] * r.rev / tot[k] : 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
-    return h + warnLine('Illustrative. The McCarthy revenue projection and growth assumptions are placeholders. ' + { share: 'Method: current opportunities plus 02S’s share of projected McCarthy revenue (to be confirmed).', rr: 'Method: 02S holds this year’s run rate flat, whatever McCarthy does.', rrm: 'Method: 02S keeps its current share, so it grows in line with McCarthy.' }[D.fy]) + '</section>';
+    return h + warnLine('Illustrative. The McCarthy revenue projection and growth assumptions are placeholders. Each year uses the method set in Settings.') + '</section>';
   }
   function covBlock(T) {
     var t = T.tot, cov = t.opp ? t.ep / t.opp : 0, rows = T.rows;
@@ -21342,7 +21344,9 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       var a = lineCfg(p, c), b = lineCfg(p, d);
       ['fc', 'ctc', 'oh'].forEach(function (f) { if (a[f] === b[f]) return; var k = f + '|' + a[f] + '|' + b[f]; if (!g[k]) { g[k] = { f: f, from: a[f], to: b[f], lines: [] }; order.push(k); } g[k].lines.push(p.n); });
     }); });
-    if ((c.fy || 'share') !== (d.fy || 'share')) { order.push('fy'); g.fy = { f: 'fy', t: 'Future-year forecast: changed from ' + FY_L[c.fy || 'share'] + ' to ' + FY_L[d.fy || 'share'] }; return order.map(function (k) { var x = g[k]; if (k !== 'fy') x.t = FIELD_L[x.f] + ': ' + x.lines.join(', ') + ' changed from ' + SET_L[x.f][x.from] + ' to ' + SET_L[x.f][x.to]; return x; }); }
+    var fa = fyArr(c), fb = fyArr(d), fch = [];
+    FY_YR.forEach(function (y, k) { if (fa[k] !== fb[k]) fch.push(y + ' changed from ' + FY_L[fa[k]] + ' to ' + FY_L[fb[k]]); });
+    if (fch.length) { order.push('fy'); g.fy = { f: 'fy', t: 'Future-year forecast: ' + fch.join('; ') }; return order.map(function (k) { var x = g[k]; if (k !== 'fy') x.t = FIELD_L[x.f] + ': ' + x.lines.join(', ') + ' changed from ' + SET_L[x.f][x.from] + ' to ' + SET_L[x.f][x.to]; return x; }); }
     return order.map(function (k) { var x = g[k]; x.t = FIELD_L[x.f] + ': ' + x.lines.join(', ') + ' changed from ' + SET_L[x.f][x.from] + ' to ' + SET_L[x.f][x.to]; return x; });
   }
   function setLineTable(d) {
@@ -21369,12 +21373,14 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Execution plan + opportunity: the detailed part of a line’s opportunity dollars is forecast from its execution plans, and the rest from the opportunity at the recent run rate. It suits lines with high plan coverage (see Plan coverage on Demand &amp; adoption).</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
   }
   function setFyBlock(d) {
-    var cur = d.fy || 'share', sv = CT3.cfg.fy || 'share', D = { share: 'Current opportunities, plus 02S’s share of projected McCarthy revenue. The share moves with what the pipeline shows.', rr: '02S alone: this year’s outlook is held flat. McCarthy growth is ignored.', rrm: '02S scaled with McCarthy: 02S keeps its share of McCarthy revenue, so it grows when McCarthy grows.' };
-    return '<section class="ct3-blk"><header><div><h2>Future years</h2><div class="ct3-q">How FY27 to FY29 revenue is forecast. The current year is set above, by product line.</div></div></header>' +
-      '<div class="ct3-ml"><span>Future-year method</span><select class="ct3-sel' + (cur !== sv ? ' chg' : '') + '" onchange="ct3Fy(this.value)">' + Object.keys(FY_L).map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + FY_L[k] + '</option>'; }).join('') + '</select></div>' +
-      '<div class="ct3-nt">' + D[cur] + '</div><div class="ct3-nt">Used by the Three-year look ahead on Financial. You can forecast this year one way and future years another.</div>' + warnLine('Illustrative. McCarthy growth rates are placeholders until the client provides them.') + '</section>';
+    var cur = fyArr(d), sv = fyArr(CT3.cfg), D = { share: 'Current opportunities, plus 02S’s share of projected McCarthy revenue. The share moves with what the pipeline shows.', rr: '02S alone: the prior year’s revenue is held flat. McCarthy growth is ignored.', rrm: '02S scaled with McCarthy: 02S keeps the prior year’s share of McCarthy revenue, so it grows when McCarthy grows.' };
+    return '<section class="ct3-blk"><header><div><h2>Future years</h2><div class="ct3-q">How FY27 to FY29 revenue is forecast, one method per year. The current year is set above, by product line.</div></div></header>' +
+      '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Year</th><th>Forecast method</th><th>What it means</th></tr></thead><tbody>' + FY_YR.map(function (y, i) {
+        return '<tr><td><b>' + y + '</b></td><td><select class="ct3-sel' + (cur[i] !== sv[i] ? ' chg' : '') + '" onchange="ct3Fy(' + i + ',this.value)">' + Object.keys(FY_L).map(function (k) { return '<option value="' + k + '"' + (cur[i] === k ? ' selected' : '') + '>' + FY_L[k] + '</option>'; }).join('') + '</select></td><td>' + D[cur[i]] + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="ct3-nt">Used by the Three-year look ahead on Financial. Each year builds on the one before, so a year set to run rate carries into the next.</div>' + warnLine('Illustrative. McCarthy growth rates are placeholders until the client provides them.') + '</section>';
   }
-  window.ct3Fy = function (v) { if (CT3.role !== 'admin' || !CT3.draft || !FY_L[v]) return; CT3.draft.fy = v; ct3Render(); };
+  window.ct3Fy = function (i, v) { if (CT3.role !== 'admin' || !CT3.draft || !FY_L[v] || !FY_YR[i]) return; var a = fyArr(CT3.draft); a[i] = v; CT3.draft.fy = a; ct3Render(); };
   var CMP_EPS = [
     ['EP-03', 'VDC14', 'Southwest', 'EMP', [3.8, 4.2, 4.9], ['Feb', 'Feb', 'Feb'], ['Sep', 'Oct', 'Dec'], 0],
     ['EP-14', 'VDC14', 'Southwest', 'Small Tools & Consumables', [.5, .6, .8], ['Feb', 'Feb', 'Feb'], ['Sep', 'Oct', 'Dec'], 0],
