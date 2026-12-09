@@ -21457,14 +21457,41 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     tb += '<tr class="ct3-tot"><td><b>Total 02S</b><small>' + tt.n + ' plans</small></td>' + cells(tt) + '</tr>';
     return '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>' + (pj ? 'Region / project / plan' : 'Pillar / product line / plan') + '</th><th>Added</th><th>Changed</th><th>Concluded or removed</th><th>Plan $ then</th><th>Plan $ now</th><th>Change</th></tr></thead><tbody>' + tb + '</tbody></table></div>';
   }
+  var CMP_MON = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 }, CMP_YR = 2026;
+  function cmpSnaps() {
+    var out = [];
+    Object.keys(VIEWS).filter(function (k) { return /^w\d/.test(k); }).forEach(function (k) { out.push({ k: k, kind: 'Weekly', txt: VIEWS[k][2], l: VIEWS[k][0] }); });
+    [1, 2, 3, 4].forEach(function (n) { var r = snapRec('tab:financial', n); if (r) out.push({ k: String(n), kind: 'Named', txt: r.date, l: 'Named · Q' + n + ' v1' }); });
+    out.forEach(function (x) { var m = /^([A-Za-z]{3})\w*\s+(\d+)/.exec(x.txt); x.t = m ? new Date(CMP_YR, CMP_MON[m[1]], +m[2]).getTime() : 0; });
+    return out;
+  }
+  function cmpPicker(q) {
+    var S = cmpSnaps(), wk = S.filter(function (x) { return x.kind === 'Weekly'; }), nm = S.filter(function (x) { return x.kind === 'Named'; }), isW = q.charAt(0) === 'w', isN = q !== 'base' && !isW;
+    function dd(label, list, on, fn) { return '<label class="ct3-q" style="display:inline-flex;align-items:center;gap:6px">' + label + '<select class="ct3-sel"' + (on ? ' style="border-color:#26241F;font-weight:700"' : '') + ' onchange="' + fn + '(this.value)">' + (on ? '' : '<option value="" selected disabled>Choose…</option>') + list.map(function (x) { return '<option value="' + x.k + '"' + (q === x.k ? ' selected' : '') + '>' + escH(x.kind === 'Weekly' ? x.txt : x.l.replace('Named · ', '') + ' · ' + x.txt) + '</option>'; }).join('') + '</select></label>'; }
+    var h = '<div class="ct3-ha" style="flex-wrap:wrap;gap:10px;margin:2px 0 12px"><button class="btn btn-sm ' + (q === 'base' ? 'btn-dark' : 'btn-ghost') + '" onclick="ct3CmpSnap(\'base\')">Baseline (bell-rung plan)</button>' + dd('Weekly (' + wk.length + ')', wk, isW, 'ct3CmpSnap') + dd('Named (' + nm.length + ')', nm, isN, 'ct3CmpSnap') +
+      '<label class="ct3-q" style="display:inline-flex;align-items:center;gap:6px">Find a date<input class="ct3-reason" style="width:150px" type="date" value="' + escH(CT3.cdate || '') + '" onchange="ct3CmpDate(this.value)"></label></div>';
+    if (CT3.cmsg) h += '<div class="ct3-nt" style="margin:0 0 12px">' + CT3.cmsg + '</div>';
+    return h;
+  }
+  window.ct3CmpSnap = function (v) { if (!v) return; CT3.cq = v; CT3.cmsg = ''; CT3.cdate = ''; CT3.cpg = 0; ct3Render(); };
+  window.ct3CmpDate = function (v) {
+    CT3.cdate = v || ''; CT3.cmsg = ''; CT3.cpg = 0;
+    if (v) {
+      var p = v.split('-'), t = new Date(+p[0], +p[1] - 1, +p[2]).getTime(), S = cmpSnaps(), hit = S.filter(function (x) { return x.t === t; })[0], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], lbl = MN[+p[1] - 1] + ' ' + (+p[2]) + ', ' + p[0];
+      if (hit) { CT3.cq = hit.k; CT3.cdate = ''; }
+      else {
+        var near = S.slice().sort(function (a, b) { return Math.abs(a.t - t) - Math.abs(b.t - t); }).slice(0, 2);
+        CT3.cmsg = '<b>No snapshot was taken on ' + lbl + '.</b> Weekly snapshots are taken on Fridays and started with the execution-plan pilot on Oct 29. Closest: ' + near.map(function (x) { return '<button class="ct3-lnk" onclick="ct3CmpSnap(\'' + x.k + '\')">' + escH(x.l) + '</button>'; }).join(' · ') + '.';
+      }
+    }
+    ct3Render();
+  };
   function cmpView() {
-    var opts = [['base', 'Baseline (bell-rung plan)'], ['w1', VIEWS.w1[0]], ['w2', VIEWS.w2[0]], ['w3', VIEWS.w3[0]]];
-    [1, 2, 3, 4].forEach(function (q) { if (snapRec('tab:financial', q)) opts.push([String(q), 'Named · Q' + q + ' v1']); });
     var q = CT3.cq, rows = cmpRows(q), n = { New: 0, Changed: 0, Concluded: 0, Removed: 0, Unchanged: 0 }, net = 0;
     rows.forEach(function (r) { n[r.st]++; net += (r.b || 0) - (r.a || 0); });
     var wkQ = q.charAt(0) === 'w', rec = (q === 'base' || wkQ) ? null : snapRec('tab:financial', +q);
     var tl = function (l, v, sb) { return '<div class="ct3-tile"><div class="ct3-tl"><span>' + l + '</span></div><div class="ct3-tv">' + v + '</div><div class="ct3-ts">' + sb + '</div></div>'; };
-    var h = '<section class="ct3-blk"><header><div><h2>Execution plans: then vs now</h2><div class="ct3-q">' + (q === 'base' ? 'Each plan compared with its baseline: what it said when it was bell-rung' : wkQ ? 'Compared with the weekly snapshot taken ' + VIEWS[q][2] : 'Compared with named snapshot Q' + q + ' v1' + (rec ? ', taken ' + rec.date : '')) + ', against the live view</div></div><span class="ct3-sp"></span><div class="ct3-ha">' + seg('cq', opts, q) + '</div></header>';
+    var h = '<section class="ct3-blk"><header><div><h2>Execution plans: then vs now</h2><div class="ct3-q">' + (q === 'base' ? 'Each plan compared with its baseline: what it said when it was bell-rung' : wkQ ? 'Compared with the weekly snapshot taken ' + VIEWS[q][2] : 'Compared with named snapshot Q' + q + ' v1' + (rec ? ', taken ' + rec.date : '')) + ', against the live view</div></div></header>' + cmpPicker(q);
     h += '<div class="ct3-tiles ct3-t4">' + (q === 'base' ? tl('Plans compared', rows.length, 'each against its own baseline') : tl('Added', n.New, 'plans not in the snapshot')) + tl('Changed', n.Changed, 'plan $ or timing moved') + tl('Concluded or removed', n.Concluded + n.Removed, n.Concluded + ' concluded · ' + n.Removed + ' removed') + tl('Net plan $ change', cmpS(net), 'across the plans below') + '</div>';
     h += '<div class="ct3-ha" style="margin:4px 0 10px"><b style="font-size:13px">Summary</b><span class="ct3-sp"></span>' + seg('cview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.cview) + '</div>' + cmpAgg(rows, CT3.cview);
     if (rec) h += '<div class="ct3-nt">' + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? 'Settings (methods) are unchanged since this snapshot.' : 'Settings have changed since this snapshot. See History for what changed and why.') + '</div>';
