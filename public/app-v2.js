@@ -21289,41 +21289,44 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       '<div class="ct3-bm" style="left:' + (tg * 100 / k) + '%"></div></div><div class="ct3-bv">' + valTxt + '</div></div>';
   }
   function fwdLegend() { return '<div class="ct3-lg"><span><i style="background:var(--g900);height:8px"></i>Committed (confirmed orders)</span><span><i style="background:var(--g300);height:8px"></i>Projected (committed + expected)</span><span><i style="background:var(--g900);width:2px;height:10px"></i>Target</span></div>'; }
-  /* People: FTE from Replicon hours in Tylar's Q3 projection workbook (week ending Sept 20; FTE = hours / 1,560). Revenue is the workbook's 2026 projection. Own G&A is each pillar's typed G&A before the shared overhead pool. Lines are [project FTE, G&A FTE, revenue $M]; shared = pillar total less the lines shown. */
+  /* People: FTE shares come from Replicon hours in Tylar's Q3 projection workbook (week ending Sept 20; FTE = hours / 1,560). To fit this wireframe's sample revenue, each pillar's FTE counts are scaled by (wireframe pillar revenue / workbook pillar revenue), so revenue per FTE and project-time share stay close to the workbook. Lines are [project FTE, G&A FTE, workbook revenue $M]; shared = pillar total less the lines shown. */
   var PEOPLE = {
-    'Equipment': { rev: 235.9, ga: 2.168, lines: { 'EMP': [26.56, 1.58, 170.5], 'Fuel': [.21, 0, 9.8], 'CCEP': [3.04, 1.82, 13.5], 'Fleet & Personnel Assets': [4.88, 12.33, 42.2] }, shared: [0, 2.39] },
-    'Prefab': { rev: 64.5, ga: 7.94, lines: { 'Mechanical': [1.22, 3.74, 4.5], 'Electrical': [3.52, 8.64, 33.6], 'Steel': [13.6, 3.79, 18.1], 'Concrete': [3.38, 1.22, 8.3] }, shared: [0, 8.44] },
-    'Professional services': { rev: 31.6, ga: 2.185, lines: { 'Mapping': [12.61, 5.53, 7.9], 'Geospatial': [6.55, 3.29, 6.4], 'Visualization': [5.46, 2.49, 2.0], 'Building Automation Systems': [6.56, .28, 8.7], 'Infrared Thermography': [.39, .21, .3] }, shared: [9.97, 14.1] },
-    'Logistics': { rev: 15.6, ga: .767, lines: { 'Site Services': [14.15, .85, 15.6] }, shared: [0, .95] },
-    'Procurement': { rev: 48.7, ga: .986, lines: { 'Small Tools & Consumables': [3.91, 0, 34.3] }, shared: [1.39, 1.9] }
-  }, PEOPLE_OTHER = [2.9, 25.05], PEOPLE_GA_TOTAL = 37.7;
+    'Equipment': { rev: 235.9, lines: { 'EMP': [26.56, 1.58, 170.5], 'Fuel': [.21, 0, 9.8], 'CCEP': [3.04, 1.82, 13.5], 'Fleet & Personnel Assets': [4.88, 12.33, 42.2] }, shared: [0, 2.39] },
+    'Prefab': { rev: 64.5, lines: { 'Mechanical': [1.22, 3.74, 4.5], 'Electrical': [3.52, 8.64, 33.6], 'Steel': [13.6, 3.79, 18.1], 'Concrete': [3.38, 1.22, 8.3] }, shared: [0, 8.44] },
+    'Professional services': { rev: 31.6, lines: { 'Mapping': [12.61, 5.53, 7.9], 'Geospatial': [6.55, 3.29, 6.4], 'Visualization': [5.46, 2.49, 2.0], 'Building Automation Systems': [6.56, .28, 8.7], 'Infrared Thermography': [.39, .21, .3] }, shared: [9.97, 14.1] },
+    'Logistics': { rev: 15.6, lines: { 'Site Services': [14.15, .85, 15.6] }, shared: [0, .95] },
+    'Procurement': { rev: 48.7, lines: { 'Small Tools & Consumables': [3.91, 0, 34.3] }, shared: [1.39, 1.9] }
+  }, PEOPLE_OTHER = [2.9, 25.05], PEOPLE_REV = 396.2;
   function peopleBlock(f) {
-    var ex = CT3.pplx || {}, rows = '', tF = 0, tP = 0, tR = 0;
-    function row(lbl, pj, ga, r, g, cls, extra) {
+    var ex = CT3.pplx || {}, ALL = { region: 'All', bu: 'All', ptype: 'All' }, rows = '', tP = 0, tF = 0, tR = 0, tG = 0, anyRows = 0;
+    function rv(o) { return ct3Out(mix(ALL, o)); }
+    function row(lbl, pj, ga, r, g, cls, extra, raw) {
       var tot = pj + ga;
-      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + tot.toFixed(1) + '</td><td>' + (tot ? fp(pj / tot, 0) : '–') + '</td><td>' + (tot >= 1 && r != null ? fm(r / tot) : '–') + '</td><td>' + (tot >= 1 && g != null ? '$' + Math.round(g / tot * 1000) + 'k' : '–') + '</td></tr>';
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + tot.toFixed(1) + '</td><td>' + (tot ? fp(pj / tot, 0) : '–') + '</td><td>' + ((raw == null ? tot : raw) >= 1 && r != null ? fm(r / tot) : '–') + '</td><td>' + ((raw == null ? tot : raw) >= 1 && g != null ? '$' + Math.round(g / tot * 1000) + 'k' : '–') + '</td></tr>';
     }
     PILLARS.forEach(function (pp) {
       if (f.pillar !== 'All' && f.pillar !== pp.k) return;
-      var d = PEOPLE[pp.k], pj = d.shared[0], ga = d.shared[1], open = ex[pp.k] || f.pillar !== 'All' || f.pl !== 'All', sub = '';
+      var d = PEOPLE[pp.k], pv = rv({ pillar: pp.k, pl: 'All' }), ps = pv.out / d.rev, pj = d.shared[0] * ps, ga = d.shared[1] * ps, open = ex[pp.k] || f.pillar !== 'All' || f.pl !== 'All', sub = '';
       pp.pls.forEach(function (x) {
-        var a = d.lines[x[0]] || [0, 0, 0]; pj += a[0]; ga += a[1];
+        var a = d.lines[x[0]] || [0, 0, 0], lv = rv({ pillar: pp.k, pl: x[0] }), p1 = a[0] * ps, g1 = a[1] * ps;
+        pj += p1; ga += g1;
         if (f.pl !== 'All' && f.pl !== x[0]) return;
-        sub += row('<span class="ct3-ind">' + escH(x[0]) + '</span>', a[0], a[1], a[2], null, 'ct3-sub');
+        sub += row('<span class="ct3-ind">' + escH(x[0]) + '</span>', p1, g1, lv.out, null, 'ct3-sub', '', a[0] + a[1]);
       });
       if (f.pl !== 'All') { rows += sub; return; }
-      rows += row('<b>' + (open ? '▾ ' : '▸ ') + escH(pp.k) + '</b>', pj, ga, d.rev, d.ga, 'ct3-dr', ' onclick="ct3PplExp(\'' + escH(jsq(pp.k)) + '\')"');
-      if (open) rows += sub + row('<span class="ct3-ind">Shared and other in pillar</span>', d.shared[0], d.shared[1], null, null, 'ct3-sub');
-      tF += pj + ga; tP += pj; tR += d.rev;
+      rows += row('<b>' + (open ? '▾ ' : '▸ ') + escH(pp.k) + '</b>', pj, ga, pv.out, pv.ga, 'ct3-dr', ' onclick="ct3PplExp(\'' + escH(jsq(pp.k)) + '\')"');
+      if (open) rows += sub + row('<span class="ct3-ind">Shared and other in pillar</span>', d.shared[0] * ps, d.shared[1] * ps, null, null, 'ct3-sub');
+      tF += pj + ga; tP += pj; tR += pv.out; tG += pv.ga; anyRows++;
     });
     if (f.pillar === 'All' && f.pl === 'All') {
-      rows += row('<b>Shared overhead</b><small>02S General, Solution Centers, National Programs</small>', PEOPLE_OTHER[0], PEOPLE_OTHER[1], null, null, 'ct3-pr');
-      tF += PEOPLE_OTHER[0] + PEOPLE_OTHER[1]; tP += PEOPLE_OTHER[0];
-      rows += row('<b>Total 02S</b>', tP, tF - tP, tR, PEOPLE_GA_TOTAL, 'ct3-tot');
+      var tv = rv({ pillar: 'All', pl: 'All' }), os = tv.out / PEOPLE_REV, oj = PEOPLE_OTHER[0] * os, og = PEOPLE_OTHER[1] * os;
+      rows += row('<b>Shared overhead</b><small>02S General, Solution Centers, National Programs</small>', oj, og, null, null, 'ct3-pr');
+      tF += oj + og; tP += oj;
+      rows += row('<b>Total 02S</b>', tP, tF - tP, tv.out, tv.ga, 'ct3-tot');
     }
-    return '<section class="ct3-blk"><header><div><h2>Revenue and G&A per FTE</h2><div class="ct3-q">People per pillar and product line · average FTE to Sept 20 · 2026 projection from the Q3 projection workbook</div></div></header>' +
+    return '<section class="ct3-blk"><header><div><h2>Revenue and G&A per FTE</h2><div class="ct3-q">People per pillar and product line · full-year revenue outlook · FTE sized to this view from the Q3 projection workbook’s hours</div></div></header>' +
       '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>FTE</th><th>Project time</th><th>Revenue per FTE</th><th>G&A per FTE</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="ct3-fn2">Project time is project FTE ÷ total FTE: how much of the team’s time is on projects rather than overhead. It is a staffing-mix guide, not utilization. G&A per FTE is the pillar’s own G&A; the total includes the shared pool. Lines under 1 FTE show a dash. This view is not cut by period, region or business unit.</div></section>';
+      '<div class="ct3-fn2">Project time is project FTE ÷ total FTE: how much of the team’s time is on projects rather than overhead. It is a staffing-mix guide, not utilization. FTE is scaled by pillar to this view’s sample revenue, so ratios follow the workbook. G&A per FTE uses the G&A allocated in the profit. Lines under 1 FTE in the workbook show a dash. Not cut by period, region or business unit.</div></section>';
   }
   window.ct3PplExp = function (k) { CT3.pplx = CT3.pplx || {}; CT3.pplx[k] = !CT3.pplx[k]; ct3Render(); };
   function scOperational() {
@@ -21759,7 +21762,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     ct3Set(map[d], name); CT3.view = DIM_NEXT[d]; ct3Render();
   }
   var INFO = {
-    'Revenue and G&A per FTE': ['Revenue and G&A per FTE', 'How much revenue and overhead each full-time equivalent carries, and how much of the team’s time is on projects.', 'FTE = Replicon hours ÷ 1,560 (40 hours × 39 weeks to Sept 20). Project time = project FTE ÷ total FTE. Revenue per FTE = 2026 projected revenue ÷ FTE. G&A per FTE = the pillar’s own G&A (before the shared pool) ÷ FTE; the total includes the pool.', 'Hours are one snapshot (week ending Sept 20). Product-line FTE comes from the hours tab; shared and other rows cover people not assigned to a line. Hours on general pool codes count as project time, and there is no capacity definition or utilization target yet.'],
+    'Revenue and G&A per FTE': ['Revenue and G&A per FTE', 'How much revenue and overhead each full-time equivalent carries, and how much of the team’s time is on projects.', 'FTE = Replicon hours ÷ 1,560 (40 hours × 39 weeks to Sept 20), scaled to this view’s sample revenue. Project time = project FTE ÷ total FTE. Revenue per FTE = full-year revenue outlook ÷ FTE. G&A per FTE = G&A allocated in the profit ÷ FTE.', 'Hours are one snapshot (week ending Sept 20). Product-line FTE comes from the hours tab; shared and other rows cover people not assigned to a line. Hours on general pool codes count as project time, and there is no capacity definition or utilization target yet.'],
     'Weekly scorecard': ['Weekly scorecard', 'Whether weekly revenue is running ahead of or behind the pace that lands the year-end projection.', 'Plan pace per week = this month’s AOP ÷ weeks in the month. Actual this week = actual revenue pace for the latest weeks. Ahead / behind plan, YTD = YTD actual − AOP to date (the sum of every weekly gap). Needed per week from here = (full-year AOP − YTD actual) ÷ weeks left (about 9).', 'Placeholder. Weekly figures are derived from monthly actuals until weekly charge data is connected. Real weekly actuals should use nightly and daily charges, not the 28-day equipment invoice. In v1 the year-end projection is the FY26 AOP.'],
     'Plan pace per week': ['Plan pace per week', 'The weekly revenue needed to stay on pace with the year-end projection.', 'This month’s AOP revenue ÷ weeks in the month.', 'AOP is loaded manually in v1.'],
     'Actual this week': ['Actual this week', 'Revenue earned in the latest week.', 'Latest weekly revenue pace, compared with the required per week.', 'Placeholder, derived from monthly actuals.'],
