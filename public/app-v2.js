@@ -20406,7 +20406,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     O1: { n: 'Equipment time utilization', k: 'p', plain: 'How much of the time equipment is out earning.', formula: 'Hours in use ÷ hours available, over the selected period. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
     O2: { n: 'Equipment financial utilization', k: 'p', plain: 'How much of what the equipment could earn at standard rates it actually earns.', formula: 'Actual revenue ÷ potential revenue if the asset were on rent at standard rates, over the selected period. Can be cut to owned equipment only.', cut: 'Asset type × owned vs all' },
     O3: { n: 'Professional services billable utilization', k: 'p', plain: 'Share of available hours billed to clients.', formula: 'Billable hours ÷ available hours.', cut: 'Product line × region' },
-    C1: { n: 'Respond time', k: 'd', plain: 'How long a request waits before 02S picks it up.', formula: 'Median days a delivery plan unit (DPU) spends in Draft, from request to first response.', cut: 'Pillar × product line' },
+    C1: { n: 'Respond time', k: 'd', plain: 'How long a request waits before 02S picks it up.', formula: 'Median days a demand planning unit (DPU) spends in Draft, from request to first response.', cut: 'Pillar × product line' },
     C2: { n: 'Close time', k: 'd', plain: 'How long a request takes from submission to completion.', formula: 'Median days from request to Completed / Closed, summed across the DPU’s states.', cut: 'Pillar × product line' },
     K1: { n: 'Cost to date', k: 'm', plain: 'Total cost of delivering the revenue earned so far.', formula: 'Revenue − operating profit, including allocated G&A.', cut: 'Pillar × product line × region × business unit' },
     K2: { n: 'Profit to date', k: 'm', plain: 'Operating profit after overhead so far this year.', formula: 'Gross margin − allocated G&A, using the overhead method set for each line in Settings.', cut: 'Pillar × product line × region × business unit' },
@@ -20498,19 +20498,19 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     else { ga = 0; gaB = 0; PLS.forEach(function (p) { if (o.pillar && o.pillar !== 'All' && p.pillar !== o.pillar) return; if (o.pl && o.pl !== 'All' && p.n !== o.pl) return; var q = ct3Agg(mix(o, { pl: p.n })); ga += sumM(q.act, ms) * ohRate(p, CT3.cfg, 'act'); gaB += (cs ? sumM(q.act, ms) * cr : sumM(q.aop, ms) * pf) * ohRate(p, CT3.cfg, 'bud'); }); }
     return { rev: rev, aop: aop, gap: rev - aop, gm: gm, gmP: rev ? gm / rev : 0, gmT: aop ? gmA / aop : 0, op: gm - ga, opP: rev ? (gm - ga) / rev : 0, opT: aop ? (gmA - gaB) / aop : 0 };
   }
-  function outCore(s, M, C, ytd, ytdGm, B, cov) {
+  function outCore(s, M, C, ytd, ytdGm, B, cov, X) {
     var rr, out, gmRem, ra, rc, k, ap = 0, pp;
     var ra3 = s.aop[7] + s.aop[8] + s.aop[9], rest = s.aop[10] + s.aop[11], sr3 = ra3 ? (s.act[7] + s.act[8] + s.act[9]) / ra3 : 1;
-    if (B === 'e') { for (k = 0; k < YTD; k++) ap += s.aop[k]; pp = rest * (ap ? ytd / ap : 1) / (12 - YTD); rr = (cov || 0) * pp + (1 - (cov || 0)) * sr3 * rest / (12 - YTD); }
-    else if (B === 'c') { for (k = 0; k < YTD; k++) ap += s.aop[k]; rr = (s.aop[10] + s.aop[11]) * (M === 'plan' ? 1 : (ap ? ytd / ap : 1)) / (12 - YTD); }
-    else { for (k = 0; k < YTD; k++) ap += s.aop[k]; rr = rest * (M === 'ytd' ? (ap ? ytd / ap : 1) : M === '3m' ? sr3 : (s.aop[9] ? s.act[9] / s.aop[9] : 1)) / (12 - YTD); }
+    if (B === 'e') { for (k = 0; k < YTD; k++) ap += s.aop[k]; pp = rest * (ap ? ytd / ap : 1) / (12 - YTD); rr = (cov || 0) * pp + (1 - (cov || 0)) * (X != null ? X : sr3) * rest / (12 - YTD); }
+    else if (B === 'c') { for (k = 0; k < YTD; k++) ap += s.aop[k]; rr = (s.aop[10] + s.aop[11]) * (X != null ? X : M === 'plan' ? 1 : (ap ? ytd / ap : 1)) / (12 - YTD); }
+    else { for (k = 0; k < YTD; k++) ap += s.aop[k]; rr = rest * (X != null ? X : M === 'ytd' ? (ap ? ytd / ap : 1) : M === '3m' ? sr3 : (s.aop[9] ? s.act[9] / s.aop[9] : 1)) / (12 - YTD); }
     out = ytd + rr * (12 - YTD);
     if (C === 'plan') { ra = s.aop[10] + s.aop[11]; gmRem = ra ? (s.gmA[10] + s.gmA[11]) / ra : 0; }
     else if (C === 'recent') { rc = s.act[7] + s.act[8] + s.act[9]; gmRem = rc ? (s.gm[7] + s.gm[8] + s.gm[9]) / rc : 0; }
     else gmRem = ytd ? ytdGm / ytd : 0;
     return { rr: rr, out: out, gmRem: gmRem, gmOut: ytdGm + (out - ytd) * gmRem };
   }
-  function ct3Out(o) {
+  function ct3Out(o, X) {
     var s = ct3Agg(o), ytd = 0, i, fyAop = 0, ytdGm = 0;
     for (i = 0; i < YTD; i++) { ytd += s.act[i]; ytdGm += s.gm[i]; }
     for (i = 0; i < 12; i++) fyAop += s.aop[i];
@@ -20522,7 +20522,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
         if (o.pl && o.pl !== 'All' && p.n !== o.pl) return;
         var sp = ct3Agg(mix(o, { pl: p.n })), yy = 0, gg = 0, k;
         for (k = 0; k < YTD; k++) { yy += sp.act[k]; gg += sp.gm[k]; }
-        var cp = outCore(sp, revMethod(p), marMethod(p), yy, gg, basisOf(p), plCov(p));
+        var cp = outCore(sp, revMethod(p), marMethod(p), yy, gg, basisOf(p), plCov(p), X);
         c.rr += cp.rr; c.out += cp.out; c.gmOut += cp.gmOut; c.ga += cp.out * ohRate(p, CT3.cfg, 'act'); y2 += yy; g2 += gg;
       });
       c.gmRem = c.out - y2 ? (c.gmOut - g2) / (c.out - y2) : 0;
@@ -20991,7 +20991,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return h + warnLine('Actuals use nightly and daily charges, not the 28-day equipment invoice. In v1 the year-end projection is the FY26 AOP.') + '</section>';
   }
   function capexData() { var ytd = CAPEX.cumAct[YTD - 1]; return { budget: CAPEX.aop, ytd: ytd, remaining: CAPEX.aop - ytd, used: ytd / CAPEX.aop, cumAct: CAPEX.cumAct }; }
-  var CAPEX_CUTS = [['Equipment', 47.0, 32.6, 22.0], ['Prefab', 7.5, 5.1, 6.0], ['Logistics', 3.0, 2.2, 1.5], ['Procurement', 1.5, 1.0, .5], ['Professional services', 1.0, .7, .3]], CAPEX_MBC = { b: 200, s: 140.0 };
+  var CAPEX_CUTS = [['Equipment', 47.0, 32.6, 22.0], ['Prefab', 7.5, 5.1, 6.0], ['Logistics', 3.0, 2.2, 1.5], ['Procurement', 1.5, 1.0, .5], ['Professional services', 1.0, .7, .3]], CAPEX_MBC = { b: 200, s: 140.0 }, CX_MBC = .09, CX_SPC = .12;
   function capexBlock() {
     var C = capexData(), open = 0, i, rows = CAPEX_CUTS.map(function (c) { open += c[3]; return { n: c[0], b: c[1], s: c[2], o: c[3] }; }), left = C.remaining - open;
     var h = '<section class="ct3-blk" id="ct3-capex"><header><div><h2>CapEx</h2><div class="ct3-q">CapEx budget, spent to date and open requests · McCarthy, 02S and by pillar</div></div></header>';
@@ -21004,6 +21004,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       row('<b>McCarthy</b>', CAPEX_MBC.b, CAPEX_MBC.s, null, 'ct3-pr') + row('<b>02S</b><small>Part of McCarthy CapEx</small>', C.budget, C.ytd, open, 'ct3-pr') +
       rows.map(function (r) { return row('<span class="ct3-ind">' + escH(r.n) + '</span>', r.b, r.s, r.o, 'ct3-sub'); }).join('') + '</tbody></table></div>';
     h += '<div class="ct3-nt">Open requests are CapEx asks not yet approved. Where they add up to more than the budget left, leadership has to choose which to ask for.</div>';
+    var drv = CT3.cxd || 'o2s', ALLX = { region: 'All', bu: 'All', ptype: 'All', pillar: 'All', pl: 'All' }, OO = ct3Out(ALLX), DRV = { o2s: ['02S', OO.fyAop ? OO.out / OO.fyAop : 1], mbc: ['McCarthy', 1 + CX_MBC], spc: ['McCarthy self-perform civil', 1 + CX_SPC] }, sc = DRV[drv][1];
+    h += '<div class="ct3-ct" style="margin-top:14px">Scaled to the business<span class="ct3-sp"></span>' + seg('cxd', [['o2s', '02S outlook'], ['mbc', 'McCarthy outlook'], ['spc', 'Self-perform civil']], drv) + '</div>';
+    function srow(n, b, sp, o, cls) { var sb = b * sc, aft = sb - sp - o; return '<tr class="' + cls + '"><td>' + n + '</td><td>' + fm(b) + '</td><td><b>' + fm(sb) + '</b></td><td class="' + (Math.abs(sb - b) < .05 ? '' : tone(sb - b)) + '">' + (Math.abs(sb - b) < .05 ? '–' : fsm(sb - b)) + '</td><td>' + fm(sp) + '</td><td>' + fm(o) + '</td><td class="' + tone(aft) + '">' + fsm(aft) + '</td></tr>'; }
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>CapEx</th><th>Budget as set</th><th>Scaled budget</th><th>Change</th><th>Spent to date</th><th>Open requests</th><th>Left after open requests</th></tr></thead><tbody>' + srow('<b>02S</b>', C.budget, C.ytd, open, 'ct3-pr') + rows.map(function (r) { return srow('<span class="ct3-ind">' + escH(r.n) + '</span>', r.b, r.s, r.o, 'ct3-sub'); }).join('') + '</tbody></table></div>';
+    h += '<div class="ct3-nt">Budgets are set before the year starts. If ' + DRV[drv][0] + ' finishes at ' + fp(sc, 0) + ' of its plan, the CapEx that supports it should move the same way. For example, the Equipment budget of ' + fm(CAPEX_CUTS[0][1]) + ' would be ' + fm(CAPEX_CUTS[0][1] * sc) + '. A year running below plan lowers it. McCarthy and self-perform figures are placeholders until the McCarthy projection is loaded.</div>';
     return h + warnLine('Illustrative. Budget and open requests are manual loads until a system feeds them; spent to date comes from CMiC. Filters do not apply to CapEx. Request detail and categories are added once received.') + '</section>';
   }
   function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
@@ -21057,11 +21062,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var h = '<section class="ct3-blk"><header><div><h2>Plan coverage</h2><div class="ct3-q">How much of the opportunity dollars is detailed in execution plans, and what each product line’s forecast and profit rest on</div></div></header>';
     h += '<div class="ct3-tiles ct3-t4">' + ptile('Opportunity $', fm(t.opp), 'all opportunities') + ptile('Detailed in EPs', fm(t.ep), 'carried into an execution plan') + ptile('Remainder, not yet detailed', fm(t.opp - t.ep), 'forecast from the opportunity') + ptile('Plan coverage', fp(cov, 0), fm(t.ep) + ' of ' + fm(t.opp)) + '</div>';
     h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Product line</th><th>Opportunity $</th><th>Detailed in EPs</th><th>Remainder</th><th>Coverage</th><th>Forecast based on</th><th>Profit based on</th></tr></thead><tbody>' + rows.map(function (r) {
-      var c = r.opp ? r.ep / r.opp : 0, hy = c >= .06;
-      return '<tr><td><b>' + escH(r.n) + '</b><small>' + escH(r.pillar) + '</small></td><td>' + fm(r.opp) + '</td><td>' + fm(r.ep) + '</td><td>' + fm(r.opp - r.ep) + '</td><td>' + fp(c, 0) + '</td><td>' + escH(FC_L[lineCfg({ n: r.n }).fc]) + (lineCfg({ n: r.n }).fc !== 'ep' && hy ? '<small>Coverage is high enough for execution plans</small>' : '') + '</td><td>' + (lineCfg({ n: r.n }).fc === 'ep' ? 'Plan margin for the detailed part, blended historical rates for the rest' : 'Blended historical rates') + '</td></tr>';
+      var c = r.opp ? r.ep / r.opp : 0;
+      return '<tr><td><b>' + escH(r.n) + '</b><small>' + escH(r.pillar) + '</small></td><td>' + fm(r.opp) + '</td><td>' + fm(r.ep) + '</td><td>' + fm(r.opp - r.ep) + '</td><td>' + fp(c, 0) + '</td><td>' + escH(FC_L[lineCfg({ n: r.n }).fc]) + '' + '</td><td>' + (lineCfg({ n: r.n }).fc === 'ep' ? 'Plan margin for the detailed part, blended historical rates for the rest' : 'Blended historical rates') + '</td></tr>';
     }).join('') + '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + fm(t.opp) + '</td><td>' + fm(t.ep) + '</td><td>' + fm(t.opp - t.ep) + '</td><td>' + fp(cov, 0) + '</td><td></td><td></td></tr></tbody></table></div>';
     h += '<div class="ct3-nt">Nothing is counted twice. A $100M opportunity with a $15M execution plan forecasts $100M: $15M from the plan and $85M from the opportunity.</div>';
-    return h + warnLine('Illustrative. In v1 a product line moves to plan-based forecasting once it has filled out execution plans (shown here as 6% or more of its opportunity dollars). Execution plans are a pilot that started Oct 29. The forecast method for each line is set in Settings.') + '</section>';
+    return h + warnLine('Illustrative. In v1 a product line moves to plan-based forecasting once it has filled out execution plans Execution plans are a pilot that started Oct 29. The forecast method for each line is set in Settings.') + '</section>';
   }
   var LC = { 'Equipment': [28, 12, 19], 'Prefab': [46, 24, 38], 'Professional services': [33, 15, 22], 'Logistics': [24, 9, 14], 'Procurement': [39, 21, 29] };
   var LC_L = ['Opportunity → bell-ring', 'Bell-ring → request', 'Request → fulfilled demand'];
@@ -21173,6 +21178,26 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var t = stp[3] === 't'; rows.sort(function (a, b) { return t ? b.v - a.v : Math.abs(b.v) - Math.abs(a.v); });
     return '<div class="ct3-ct" style="margin-top:14px">' + escH(stp[1]) + ' · by product line, ' + (isP ? 'profit after overhead' : 'revenue') + '<span class="ct3-sp"></span><button class="ct3-clr" onclick="ct3BrStep(\'\')">Clear</button></div><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Product line</th><th>' + (t ? 'Amount' : 'Effect on outlook') + '</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td><b>' + escH(r.n) + '</b><small>' + escH(r.pillar) + '</small></td><td class="' + (t ? '' : tone(r.v)) + '">' + (t ? fm(r.v) : fsm(r.v)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   }
+
+  /* Pace scenarios: carry a pace through the rest of the year. Pace is actual ÷ plan, so the plan's seasonality is kept. Best and worst are the best and lowest month so far. */
+  var PACE_LO = .94, PACE_HI = 1.05; /* sample actuals barely move month to month, so the bear and bull cases use a sample spread around year-to-date pace until real monthly actuals are loaded */
+  function paceBlock() {
+    var o = baseO(), s = ct3Agg(o), W = wkData(o), ap = 0, ay = 0, k, mx = 0, mn = 9, rt, a3 = s.aop[7] + s.aop[8] + s.aop[9], rest = s.aop[10] + s.aop[11];
+    for (k = 0; k < YTD; k++) { ap += s.aop[k]; ay += s.act[k]; rt = s.aop[k] ? s.act[k] / s.aop[k] : 1; mx = Math.max(mx, rt); mn = Math.min(mn, rt); }
+    var yr = ap ? ay / ap : 1, P = { wk: W.req ? W.thisWk / W.req : 1, m1: s.aop[YTD - 1] ? s.act[YTD - 1] / s.aop[YTD - 1] : 1, m3: a3 ? (s.act[7] + s.act[8] + s.act[9]) / a3 : 1, ytd: yr, best: Math.max(mx, yr * PACE_HI), worst: Math.min(mn, yr * PACE_LO) };
+    var base = ct3Out(o), x = (CT3.paceX == null ? (rest ? base.rr * (12 - YTD) / rest : 1) * 100 : CT3.paceX) / 100, aopP = ct3Bridge(o).pro.aop, lo = Math.floor(P.worst * 100), hi = Math.ceil(P.best * 100);
+    function row(lbl, X, cls, ctl) {
+      var q = X == null ? base : ct3Out(o, X), pace = X == null ? (rest ? q.rr * (12 - YTD) / rest : 1) : X, pro = q.gmOut - q.ga;
+      return '<tr class="' + cls + '"><td>' + lbl + '</td><td>' + (ctl ? '<span id="ct3-pv">' + Math.round(pace * 100) + '%</span>' : fp(pace, 0)) + '<small>of plan pace</small></td><td>' + fm(q.rr) + '</td><td><b>' + fm(q.out) + '</b></td><td class="' + tone(q.out - q.fyAop) + '">' + fsm(q.out - q.fyAop) + '</td><td>' + fm(pro) + '</td><td class="' + tone(pro - aopP) + '">' + fsm(pro - aopP) + '</td></tr>';
+    }
+    var h = '<section class="ct3-blk"><header><div><h2>Pace scenarios</h2><div class="ct3-q">Where the full year lands if the rest of the year runs at a given pace · pace is actual ÷ plan, so the plan’s seasonality is kept</div></div></header>';
+    h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Scenario</th><th>Pace</th><th>Nov–Dec per month</th><th>Full-year revenue</th><th>vs AOP</th><th>Full-year profit</th><th>vs AOP</th></tr></thead><tbody>' +
+      row('<b>Bear case</b><small>Lowest month so far, carried to year end</small>', P.worst, 'ct3-pr') + row('<b>Base case</b><small>Each line’s forecast method, as set in Settings</small>', null, 'ct3-pr') + row('<b>Bull case</b><small>Best month so far, carried to year end</small>', P.best, 'ct3-pr') +
+      row('<span class="ct3-ind">Last week</span>', P.wk, 'ct3-sub') + row('<span class="ct3-ind">Last month</span>', P.m1, 'ct3-sub') + row('<span class="ct3-ind">Last 3 months</span>', P.m3, 'ct3-sub') + row('<span class="ct3-ind">Year to date</span>', P.ytd, 'ct3-sub') + row('<span class="ct3-ind">Plan pace</span>', 1, 'ct3-sub') +
+      row('<b>Your pace</b><small><input type="range" min="' + lo + '" max="' + hi + '" step="1" value="' + Math.max(lo, Math.min(hi, Math.round(x * 100))) + '" style="width:200px;margin-top:6px" oninput="document.getElementById(\'ct3-pv\').textContent=this.value+\'%\'" onchange="ct3PaceX(this.value)"></small>', Math.max(lo, Math.min(hi, Math.round(x * 100))) / 100, 'ct3-tot', 1) + '</tbody></table></div>';
+    return h + '<div class="ct3-nt">The bear and bull cases are the goalposts. Drag your pace between them to see where the year lands. Recent months are usually a better guide than year to date as the business grows.</div></section>';
+  }
+  window.ct3PaceX = function (v) { CT3.paceX = parseFloat(v); ct3Render(); };
   window.ct3BrStep = function (k) { CT3.bstep = CT3.bstep === k ? '' : k; ct3Render(); };
   function scFinancial() {
     var S = ct3Sum(baseO()), O = ct3Out(baseO()), K3p = O.gmOut - O.ga, cn = cmpName(CT3.f), ct = CT3.f.compare === 'aop' ? 'target' : cn;
@@ -21183,7 +21208,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     sS += '<div class="ct3-ct">Full-year outlook<span class="ct3-sp"></span>' + methodTags() + '</div><div class="ct3-tiles">' + tile('F4', fm(O.out), 'Nov–Dec ' + fm(O.rr) + '/mo, in line with the plan’s seasonality', '') + tile('K3', fm(O.out - K3p), fp(1 - O.gmP) + ' of revenue direct', '') + tile('K4', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin', '') + '</div>';
     sS += '<div class="ct3-ct">Margin and plan gap</div><div class="ct3-tiles ct3-t4">' + tile('F2', fp(S.gmP), fbps(S.gmP - S.gmT) + ' vs ' + ct, tone(S.gmP - S.gmT)) + tile('F3', fp(S.opP), fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + tile('F5', fm(O.gmOut), fp(O.gmP) + ' margin', '') + tile('F6', fsm(O.gap), fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap)) + '</div>';
     sS += '<section class="ct3-blk"><header><div><h2>By ' + DIM_NAME[CT3.view].toLowerCase() + '</h2></div><span class="ct3-sp"></span>' + seg('view', [['pillar', 'Pillar'], ['pl', 'Product line'], ['region', 'Region'], ['bu', 'Business unit'], ['ptype', 'Project type']], CT3.view) + '</header>' + finTable(CT3.view) + '</section>';
-    return h + { sum: sS, wsc: wscBlock(), out: bridgeBlock() + lookBlock(), capex: capexBlock() }[CT3.ftab || 'sum'];
+    return h + { sum: sS, wsc: wscBlock(), out: bridgeBlock() + paceBlock() + lookBlock(), capex: capexBlock() }[CT3.ftab || 'sum'];
   }
   function finTable(dim) {
     var rows = groupList(dim), tot = ct3Sum(baseO()), totO = ct3Out(baseO()), cn = cmpName(CT3.f), cnH = cn.charAt(0).toUpperCase() + cn.slice(1), ct = CT3.f.compare === 'aop' ? 'target' : cn;
@@ -21258,10 +21283,10 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function histBlock(f) {
     var H = histCore(f, CT3.hper), t = H.tot, sg = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%'; }, byP = CT3.hview === 'pl', lw = t.lim ? 'Based on ' + t.eps + ' concluded plans · limited data' : '';
     var h = '<section class="ct3-blk"><header><div><h2>Historical accuracy</h2><div class="ct3-q">Closed projects and concluded EPs that trace back to an opportunity</div></div><span class="ct3-sp"></span>' + seg('hper', [['q', 'Last quarter'], ['y', 'Last 12 months'], ['all', 'All']], CT3.hper) + '</header>';
-    function ec0(v, th) { return Math.abs(v) <= th ? 'ct3-good' : 'ct3-bad'; }
+    function ec0() { return ''; }
     h += '<div class="ct3-tiles ct3-t2">' + tile('T5', sg(t.eErr), 'median error · ' + t.eps + ' concluded plans', ec0(t.eErr, .05), lw) + tile('T6', sg(t.pErr), 'median error · ' + t.eps + ' concluded plans', ec0(t.pErr, .02), lw) + '</div>';
     h += '<div class="ct3-ct">Cut by<span class="ct3-sp"></span>' + seg('hview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.hview) + '</div>';
-    function ec(v, th) { return Math.abs(v) <= th ? 'ct3-good' : 'ct3-bad'; }
+    function ec() { return ''; }
     function row(rs, lbl, cls, extra) {
       var a = hAgg(rs);
       return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + a.eps + (a.lim ? ' <span class="ct3-tag ct3-lim">limited</span>' : '') + '<small>' + a.run + ' on projects still running</small></td><td>' + fm(a.est) + '</td><td>' + fm(a.fin) + '</td><td class="' + (a.eps ? ec(a.eErr, .05) : '') + '">' + (a.eps ? sg(a.eErr) : '–') + '</td><td>' + fm(a.billed) + '</td><td class="' + (a.eps ? ec(a.pErr, .02) : '') + '">' + (a.eps ? sg(a.pErr) : '–') + '</td></tr>';
@@ -21274,7 +21299,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       h += row(rs, '<b>' + (open ? '▾ ' : '▸ ') + escH(g.k) + '</b>', 'ct3-dr', ' onclick="ct3HistExp(\'' + jsq(g.k) + '\')"');
       if (open) g.kids.forEach(function (kn) { var kr = rs.filter(function (r) { return r[g.kk] === kn; }); if (kr.length) h += row(kr, '<span class="ct3-ind">' + escH(kn) + '</span>', 'ct3-sub'); });
     });
-    h += row(H.recs, '<b>Total 02S</b>', 'ct3-tot') + '</tbody></table></div><div class="ct3-fn2">Green is within ±5% for estimates and ±2% for plans. Errors are the median across plans, so they will not match a ratio of the dollar columns.</div>';
+    h += row(H.recs, '<b>Total 02S</b>', 'ct3-tot') + '</tbody></table></div><div class="ct3-fn2">Errors are the median across plans, so they will not match a ratio of the dollar columns.</div>';
     h += '<div class="ct3-ct" style="margin-top:12px">Closed EPs<span class="ct3-sp"></span><button class="btn btn-ghost btn-sm" onclick="ct3Pref(\'hlist\',' + (!CT3.hlist) + ')">' + (CT3.hlist ? 'Hide' : 'Show') + ' the ' + H.recs.length + ' concluded EPs</button></div>';
     if (CT3.hlist) {
       h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>EP</th><th>Project</th><th>Pillar / product line</th><th>Closed</th><th>Project</th><th>Opportunity estimate</th><th>Final EP</th><th>Final billed</th><th>Estimate error</th><th>Plan error</th></tr></thead><tbody>' +
@@ -21298,36 +21323,40 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     'Procurement': { rev: 48.7, lines: { 'Small Tools & Consumables': [3.91, 0, 34.3] }, shared: [1.39, 1.9] }
   }, PEOPLE_OTHER = [2.9, 25.05], PEOPLE_REV = 396.2;
   function peopleBlock(f) {
-    var ex = CT3.pplx || {}, ALL = { region: 'All', bu: 'All', ptype: 'All' }, rows = '', tP = 0, tF = 0, tR = 0, tG = 0, anyRows = 0;
+    var ex = CT3.pplx || {}, tg = CT3.rpf || {}, ALL = { region: 'All', bu: 'All', ptype: 'All' }, rows = '', tP = 0, tF = 0, tR = 0, tG = 0, tN = 0, tY = 0, F27 = {}, PY = {};
+    lookLines(lookData()).forEach(function (l) { F27[l.n] = l.f27; PY[l.pillar] = (PY[l.pillar] || 0) + l.f27; });
     function rv(o) { return ct3Out(mix(ALL, o)); }
-    function row(lbl, pj, ga, r, g, cls, extra, raw) {
-      var tot = pj + ga;
-      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + tot.toFixed(1) + '</td><td>' + (tot ? fp(pj / tot, 0) : '–') + '</td><td>' + ((raw == null ? tot : raw) >= 1 && r != null ? fm(r / tot) : '–') + '</td><td>' + ((raw == null ? tot : raw) >= 1 && g != null ? '$' + Math.round(g / tot * 1000) + 'k' : '–') + '</td></tr>';
+    function row(lbl, pj, ga, r, g, cls, extra, raw, T) {
+      var tot = pj + ga, ok = (raw == null ? tot : raw) >= 1, c5 = '<td>–</td><td>–</td><td>–</td>';
+      if (T && ok && T.fy != null) { var need = T.fy / T.tgt, d = need - tot; c5 = '<td>' + (T.input ? '<input class="ct3-reason" style="width:74px;max-width:74px" type="number" step="0.1" min="0.5" value="' + T.tgt.toFixed(1) + '" onclick="event.stopPropagation()" onchange="ct3Rpf(\'' + escH(jsq(T.k)) + '\',this.value)"> <small style="display:inline">$M</small>' : '$' + T.tgt.toFixed(1) + 'M') + '</td><td>' + fm(T.fy) + '</td><td><b>' + need.toFixed(1) + '</b><small>' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' vs today</small></td>'; }
+      return '<tr class="' + cls + '"' + (extra || '') + '><td>' + lbl + '</td><td>' + tot.toFixed(1) + '</td><td>' + (ok && r != null ? fm(r / tot) : '–') + '</td><td>' + (ok && g != null ? '$' + Math.round(g / tot * 1000) + 'k' : '–') + '</td>' + c5 + '</tr>';
     }
     PILLARS.forEach(function (pp) {
       if (f.pillar !== 'All' && f.pillar !== pp.k) return;
       var d = PEOPLE[pp.k], pv = rv({ pillar: pp.k, pl: 'All' }), ps = pv.out / d.rev, pj = d.shared[0] * ps, ga = d.shared[1] * ps, open = ex[pp.k] || f.pillar !== 'All' || f.pl !== 'All', sub = '';
+      pp.pls.forEach(function (x) { var a = d.lines[x[0]] || [0, 0, 0]; pj += a[0] * ps; ga += a[1] * ps; });
+      var cur = pv.out / (pj + ga), tgt = tg[pp.k] != null ? tg[pp.k] : Math.round(cur * 10) / 10, k = tgt / cur;
       pp.pls.forEach(function (x) {
-        var a = d.lines[x[0]] || [0, 0, 0], lv = rv({ pillar: pp.k, pl: x[0] }), p1 = a[0] * ps, g1 = a[1] * ps;
-        pj += p1; ga += g1;
         if (f.pl !== 'All' && f.pl !== x[0]) return;
-        sub += row('<span class="ct3-ind">' + escH(x[0]) + '</span>', p1, g1, lv.out, null, 'ct3-sub', '', a[0] + a[1]);
+        var a = d.lines[x[0]] || [0, 0, 0], lv = rv({ pillar: pp.k, pl: x[0] }), lt = (a[0] + a[1]) > 0 ? lv.out / ((a[0] + a[1]) * ps) * k : 1;
+        sub += row('<span class="ct3-ind">' + escH(x[0]) + '</span>', a[0] * ps, a[1] * ps, lv.out, null, 'ct3-sub', '', a[0] + a[1], { tgt: lt, fy: F27[x[0]], k: pp.k });
       });
       if (f.pl !== 'All') { rows += sub; return; }
-      rows += row('<b>' + (open ? '▾ ' : '▸ ') + escH(pp.k) + '</b>', pj, ga, pv.out, pv.ga, 'ct3-dr', ' onclick="ct3PplExp(\'' + escH(jsq(pp.k)) + '\')"');
+      rows += row('<b>' + (open ? '▾ ' : '▸ ') + escH(pp.k) + '</b>', pj, ga, pv.out, pv.ga, 'ct3-dr', ' onclick="ct3PplExp(\'' + escH(jsq(pp.k)) + '\')"', null, { tgt: tgt, fy: PY[pp.k], k: pp.k, input: 1 });
       if (open) rows += sub + row('<span class="ct3-ind">Shared and other in pillar</span>', d.shared[0] * ps, d.shared[1] * ps, null, null, 'ct3-sub');
-      tF += pj + ga; tP += pj; tR += pv.out; tG += pv.ga; anyRows++;
+      tF += pj + ga; tP += pj; tR += pv.out; tG += pv.ga; tN += (PY[pp.k] || 0) / tgt; tY += PY[pp.k] || 0;
     });
     if (f.pillar === 'All' && f.pl === 'All') {
       var tv = rv({ pillar: 'All', pl: 'All' }), os = tv.out / PEOPLE_REV, oj = PEOPLE_OTHER[0] * os, og = PEOPLE_OTHER[1] * os;
       rows += row('<b>Shared overhead</b><small>02S General, Solution Centers, National Programs</small>', oj, og, null, null, 'ct3-pr');
-      tF += oj + og; tP += oj;
-      rows += row('<b>Total 02S</b>', tP, tF - tP, tv.out, tv.ga, 'ct3-tot');
+      tF += oj + og; tP += oj; tN += oj + og;
+      rows += '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + tF.toFixed(1) + '</td><td>' + fm(tv.out / tF) + '</td><td>$' + Math.round(tv.ga / tF * 1000) + 'k</td><td>–</td><td>' + fm(tY) + '</td><td><b>' + tN.toFixed(1) + '</b><small>' + (tN - tF >= 0 ? '+' : '−') + Math.abs(tN - tF).toFixed(1) + ' vs today</small></td></tr>';
     }
-    return '<section class="ct3-blk"><header><div><h2>Revenue and G&A per FTE</h2><div class="ct3-q">People per pillar and product line · full-year revenue outlook · FTE sized to this view from the Q3 projection workbook’s hours</div></div></header>' +
-      '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>FTE</th><th>Project time</th><th>Revenue per FTE</th><th>G&A per FTE</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="ct3-fn2">Project time is project FTE ÷ total FTE: how much of the team’s time is on projects rather than overhead. It is a staffing-mix guide, not utilization. FTE is scaled by pillar to this view’s sample revenue, so ratios follow the workbook. G&A per FTE uses the G&A allocated in the profit. Lines under 1 FTE in the workbook show a dash. Not cut by period, region or business unit.</div></section>';
+    return '<section class="ct3-blk"><header><div><h2>Revenue and G&A per FTE</h2><div class="ct3-q">People per pillar and product line · FY26 revenue outlook per FTE · set a target revenue per FTE to see the people the FY27 forecast needs</div></div></header>' +
+      '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>FTE</th><th>Revenue per FTE</th><th>G&A per FTE</th><th>Target revenue per FTE</th><th>FY27 revenue</th><th>FTE needed in FY27</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="ct3-fn2">The target starts at today’s revenue per FTE. Change it for a pillar to ask, for example, how many people Prefab needs at $6M per FTE instead of $6.8M. Product lines move in step with their pillar’s target, because headcount is only held at pillar level today. FTE needed = FY27 revenue ÷ target. Shared overhead is held flat. FTE is scaled by pillar to this view’s sample revenue. G&A per FTE uses the G&A allocated in the profit. Lines under 1 FTE in the workbook show a dash. Not cut by period, region or business unit.</div></section>';
   }
+  window.ct3Rpf = function (k, v) { var n = parseFloat(v); if (!(n > 0)) return; CT3.rpf = CT3.rpf || {}; CT3.rpf[k] = n; ct3Render(); };
   window.ct3PplExp = function (k) { CT3.pplx = CT3.pplx || {}; CT3.pplx[k] = !CT3.pplx[k]; ct3Render(); };
   function scOperational() {
     var f = CT3.f, own = CT3.own, fwd = CT3.opv === 'fwd', U = utilData(f, own), showEq = f.pillar === 'All' || f.pillar === 'Equipment', showPs = f.pillar === 'All' || f.pillar === 'Professional services';
@@ -21366,7 +21395,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<div class="ct3-tiles ct3-t2">' + tile('C1', sd.respond.toFixed(1) + ' d', dl(-sd.dRespond), tone(sd.dRespond), w) + tile('C2', sd.close.toFixed(1) + ' d', dl(-sd.dClose), tone(sd.dClose), w) + '</div>';
   }
   function scService() {
-    var f = CT3.f, sd = svcData(f), h = head('service', 'Service', 'Cycle times from delivery plan states · ' + sd.n.toLocaleString() + ' DPUs');
+    var f = CT3.f, sd = svcData(f), h = head('service', 'Service', 'Cycle times from demand planning unit states · ' + sd.n.toLocaleString() + ' DPUs');
     h += themesBlock(f) + '<div class="ct3-ct" style="margin-top:6px">Request cycle times</div>' + svcTiles(null, sd);
     var mx = Math.max.apply(null, sd.states) * 1.05 || 1;
     h += '<div class="ct3-two"><section class="ct3-blk"><header><div><h2>Days in each state</h2><div class="ct3-q">Median days a DPU sits in each state</div></div></header>' +
@@ -21408,14 +21437,14 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   var DSD = {
     jobactuals: ['02S job and subjob actuals, budgets and forecasts', 'CMiC', 'a', 'Forecasting % complete and risks and opportunities tables are not yet in the data warehouse.'],
     jobs: ['02S jobs and subjobs', 'CMiC, Billing Job UDF', 'a', 'Direct and unallocated scopes. The UDF links each 02S job to the McCarthy job it bills.'],
-    aop: ['AOP financials and metrics', 'TBD', 'm', 'Final AOP outputs by pillar and product line are not in a system. AOP is loaded manually for v1.'],
+    aop: ['AOP financials and metrics', 'Excel files', 'm', 'AOP is tracked in Excel files by pillar and product line. It is loaded under Settings for v1.'],
     eqcost: ['Equipment costing actuals and fixed assets', 'CMiC to Foundry', 'a', 'Equipment costing reporting moves into Foundry with Phase 2; flagging fixed assets stays manual.'],
     ga02: ['02S G&A actuals', 'CMiC GL', 'a', 'GL transactions are in the data warehouse; trial balances are not yet.'],
     gambc: ['McCarthy G&A actuals', 'CMiC GL', 'a', 'In the data warehouse; recently added to Foundry.'],
     gabud: ['G&A budgets and forecasts, 02S and McCarthy', 'Anaplan', 'm', 'Not available near term. Anaplan data is loaded manually for v1.'],
     billings: ['Orders and billings', 'Yard Hub / CMiC to T3', 'a', 'Yard Hub may not reflect off-rent dates that inform forecast revenue.'],
     opps: ['02S opportunities', 'Foundry', 'a', 'Planned and actual sales. Package 1 enhancements pending.'],
-    crm: ['CRM opportunities, incl. self-perform', 'Dynamics', 'a', 'Not in the data warehouse. The opportunity ID to CMiC job link is being backfilled.'],
+    crm: ['CRM opportunities (Dynamics), incl. self-perform', 'Dynamics', 'a', 'Not in the data warehouse. The opportunity ID to CMiC job link is being backfilled.'],
     mbcjobs: ['McCarthy jobs: actuals, budgets, forecasts, change orders', 'CMiC', 'a', 'Job cost, budgets, billings and change orders are in the data warehouse.'],
     eqinv: ['Equipment, inventory and asset locations', 'T3 to Foundry', 'p', 'Yard Hub has generally accurate equipment, but not bulk inventory on hand.'],
     emptime: ['Employees and time capture', 'SuccessFactors, CMiC timesheets', 'a', 'Department assignments and craft vs. staff are available; mechanic time arrives with Phase 3.'],
@@ -21481,6 +21510,14 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header><div><h2>Forecast methods by pillar and product line</h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Execution plan + opportunity: the detailed part of a line’s opportunity dollars is forecast from its execution plans, and the rest from the opportunity at the recent run rate. It suits lines with high plan coverage (see Plan coverage on Demand &amp; adoption).</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
   }
+  var AOP_SRC = [['Revenue and gross margin', 'By pillar, product line and month', 'AOP workbook (Excel)'], ['G&A budget', 'By pillar', 'AOP workbook (Excel)'], ['CapEx budget', 'By pillar', 'CapEx request form (Excel)']];
+  function aopSrcBlock() {
+    return '<section class="ct3-blk"><header><div><h2>AOP source</h2><div class="ct3-q">AOP is tracked in Excel files today. Load the latest file here until a system feeds it.</div></div></header>' +
+      '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>What it covers</th><th>Cut</th><th>Source</th><th>Last loaded</th><th></th></tr></thead><tbody>' + AOP_SRC.map(function (x, i) {
+        return '<tr><td><b>' + x[0] + '</b></td><td>' + x[1] + '</td><td>' + x[2] + '</td><td>Nov 24<small>by Staging Admin</small></td><td><button class="btn btn-ghost btn-sm" onclick="ct3AopLoad(' + i + ')">Load new file</button></td></tr>';
+      }).join('') + '</tbody></table></div><div class="ct3-nt">A new file is checked against the ' + PLS.length + ' product lines and the months of the plan before it replaces the current AOP. The change is saved in the history with a reason.</div></section>';
+  }
+  window.ct3AopLoad = function (i) { if (CT3.role !== 'admin') return; ct3Toast('Pick the ' + AOP_SRC[i][0].toLowerCase() + ' Excel file. It is checked before it replaces the AOP.'); };
   function setFyBlock(d) {
     var cur = fyArr(d), sv = fyArr(CT3.cfg), D = { share: 'Current opportunities, plus 02S’s share of projected McCarthy revenue. The share moves with what the pipeline shows.', rr: '02S alone: the prior year’s revenue is held flat. McCarthy growth is ignored.', rrm: '02S scaled with McCarthy: 02S keeps the prior year’s share of McCarthy revenue, so it grows when McCarthy grows.' };
     return '<section class="ct3-blk"><header><div><h2>Next year (FY27)</h2><div class="ct3-q">How FY27 revenue is forecast. The current year is set above, by product line.</div></div></header>' +
@@ -21658,7 +21695,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       (dirty ? '<button class="btn btn-ghost btn-sm" onclick="ct3SetDiscard()">Discard</button><button class="btn btn-dark btn-sm" onclick="ct3SetSave()">Save for everyone</button>' : '<button class="btn btn-ghost btn-sm" onclick="ct3Hist()">History</button>') + '</div>';
     var z = withAll(d, setSnap), S = z.S, O = z.O;
     h += '<div class="ct3-tiles">' + setTile('Full-year revenue outlook', fm(O.out), fsp(O.gap / O.fyAop) + ' vs AOP') + setTile('Full-year profit outlook', fm(z.K4), fp(z.K4 / O.out) + ' margin') + setTile('Operating margin, year to date', fp(S.opP), fbps(S.opP - S.opT) + ' vs plan') + '</div>';
-    h += setLineTable(d) + setFyBlock(d);
+    h += setLineTable(d) + setFyBlock(d) + aopSrcBlock();
     h += '<section class="ct3-blk"><header><div><h2>What this does to the numbers</h2><div class="ct3-q">All regions, all pillars, year to date and full-year outlook</div></div></header>' + setPreview(d) + '<div class="ct3-nt">Quarterly snapshots already taken keep the method they were taken with.</div></section>';
     return h;
   }
@@ -21762,7 +21799,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     ct3Set(map[d], name); CT3.view = DIM_NEXT[d]; ct3Render();
   }
   var INFO = {
-    'Revenue and G&A per FTE': ['Revenue and G&A per FTE', 'How much revenue and overhead each full-time equivalent carries, and how much of the team’s time is on projects.', 'FTE = Replicon hours ÷ 1,560 (40 hours × 39 weeks to Sept 20), scaled to this view’s sample revenue. Project time = project FTE ÷ total FTE. Revenue per FTE = full-year revenue outlook ÷ FTE. G&A per FTE = G&A allocated in the profit ÷ FTE.', 'Hours are one snapshot (week ending Sept 20). Product-line FTE comes from the hours tab; shared and other rows cover people not assigned to a line. Hours on general pool codes count as project time, and there is no capacity definition or utilization target yet.'],
+    'Revenue and G&A per FTE': ['Revenue and G&A per FTE', 'How much revenue and overhead each full-time equivalent carries, and how many people next year’s forecast needs at a target revenue per FTE.', 'FTE = Replicon hours ÷ 1,560 (40 hours × 39 weeks to Sept 20), scaled to this view’s sample revenue. Revenue per FTE = full-year revenue outlook ÷ FTE. G&A per FTE = G&A allocated in the profit ÷ FTE. FTE needed in FY27 = FY27 forecast revenue ÷ target revenue per FTE.', 'Hours are one snapshot (week ending Sept 20). Product-line FTE comes from the hours tab; shared and other rows cover people not assigned to a line. Headcount is held at pillar level today, so targets are set per pillar. There is no bottom-up utilization target.'],
     'Weekly scorecard': ['Weekly scorecard', 'Whether weekly revenue is running ahead of or behind the pace that lands the year-end projection.', 'Plan pace per week = this month’s AOP ÷ weeks in the month. Actual this week = actual revenue pace for the latest weeks. Ahead / behind plan, YTD = YTD actual − AOP to date (the sum of every weekly gap). Needed per week from here = (full-year AOP − YTD actual) ÷ weeks left (about 9).', 'Placeholder. Weekly figures are derived from monthly actuals until weekly charge data is connected. Real weekly actuals should use nightly and daily charges, not the 28-day equipment invoice. In v1 the year-end projection is the FY26 AOP.'],
     'Plan pace per week': ['Plan pace per week', 'The weekly revenue needed to stay on pace with the year-end projection.', 'This month’s AOP revenue ÷ weeks in the month.', 'AOP is loaded manually in v1.'],
     'Actual this week': ['Actual this week', 'Revenue earned in the latest week.', 'Latest weekly revenue pace, compared with the required per week.', 'Placeholder, derived from monthly actuals.'],
@@ -21799,8 +21836,9 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     'demand|By pillar and product line': ['By pillar and product line', 'Dollars and counts for each pillar and product line.', 'With EP = plan $. Billed = share of sold work billed (assumed 58%). Gap = opportunity − plan. Aging = days sold work has waited with no plan.', 'Billed share and aging are placeholders.'],
     'By region and project': 'alias:demand|By pillar and product line',
     'Historical accuracy': ['Historical accuracy', 'How close estimates and plans were to what was finally billed, for closed work.', 'Estimate error = median (opportunity estimate − final plan) ÷ final plan. Plan error = median (final plan − final billed) ÷ final billed. Positive means too high.', 'Concluded plans only; few exist before the Oct 29 pilot, so results are limited.'],
-    'Days in each state': ['Days in each state', 'Where a delivery plan unit (DPU) spends its time.', 'Median days in each state across DPUs.', 'Execution plans and billings.'],
+    'Days in each state': ['Days in each state', 'Where a demand planning unit (DPU) spends its time.', 'Median days in each state across DPUs.', 'Execution plans and billings.'],
     'Close time by month': 'MET:C2',
+    'Pace scenarios': ['Pace scenarios', 'Where the full year lands if the rest of the year runs at a given pace.', 'Pace = actual ÷ plan. The rest of the year = plan for Nov and Dec × pace, so the plan’s seasonality is kept. Bear and bull use the lowest and best month so far. Base uses each line’s forecast method from Settings.', 'Actuals and AOP, as above. Last week comes from the weekly scorecard.'],
     'From plan to outlook': ['From plan to outlook', 'Why the full-year outlook differs from AOP.', 'Plan + year to date vs plan + remaining months at the recent run rate against plan, seasonally adjusted (run-rate lines) + remaining months by % complete vs plan (job-based lines) = outlook.', 'Uses the forecast method set per product line in Settings.'],
     'financial|By pillar': ['By pillar', 'The headline numbers for each pillar. Pick a row to drill in.', 'Revenue, comparison and gap as above. Gross margin = (revenue − direct cost) ÷ revenue. Op. profit = margin after allocated overhead. FY outlook as in the Outlook tab.', 'Profit basis: blended historical rates.'],
     'financial|By product line': 'alias:financial|By pillar',
@@ -21809,6 +21847,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     'financial|By project type': 'alias:financial|By pillar',
     'service|By pillar': ['By pillar', 'Cycle times for each pillar.', 'Respond = median days in Draft. Close = median days from request to closed.', 'DPUs under 250 are flagged as limited.'],
     'settings|Forecast methods by pillar and product line': ['Forecast methods by pillar and product line', 'How each number is built for every product line.', 'Revenue forecast method, cost-to-complete method and overhead allocation, set per line. Full-year revenue and profit show the effect.', 'Assumed to be set by pillar leads; to confirm with the client.'],
+    'settings|AOP source': ['AOP source', 'Where the plan numbers come from.', 'AOP is tracked in Excel files. An admin loads each file here, and every Control Tower comparison against AOP uses it.', 'AOP workbook and CapEx request form (Excel).'],
     'What this does to the numbers': ['What this does to the numbers', 'The effect of unsaved settings on the headline numbers.', 'As saved vs as set here, across all regions and pillars.', ''],
     'Execution plans: then vs now': ['Execution plans: then vs now', 'How execution plans changed against a snapshot or their baseline.', 'Plan $ then = value in the chosen snapshot, or the baseline (what the plan said when bell-rung). Plan $ now = live value. Change = now − then.', 'Illustrative. Snapshots keep full execution plan data.'],
     'Plans compared': ['Plans compared', 'How many execution plans are being compared with their baseline.', 'Count of plans in the list below.', 'Baseline = what a plan said when it was bell-rung.'],
