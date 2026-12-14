@@ -20803,7 +20803,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header>' + (n ? '<span class="ct3-bn">' + n + '</span>' : '') + '<div><h2>' + title + '</h2>' + (q ? '<div class="ct3-q">' + q + '</div>' : '') + '</div><span class="ct3-sp"></span>' + (go ? '<button class="btn btn-ghost btn-sm" onclick="ctNav(\'' + go + '\')">' + goLabel + ' →</button>' : '') + '</header>' + body + '</section>';
   }
   function head(tab, title, sub, extra) {
-    return '<div class="phead"><div><h1>' + title + '</h1><div class="meta"><span class="chip">' + sub + '</span></div></div><div class="ct3-ha">' + (extra || '') + '<button class="btn btn-ghost btn-sm" onclick="ct3Terms()">Terms</button>' + camBtn('tab:' + tab, true) + '</div></div>' + (tab === 'overview' || tab === 'financial' ? methodLine() + viewBanner() : '');
+    return '<div class="phead"><div><h1>' + title + '</h1><div class="meta"><span class="chip">' + sub + '</span></div></div><div class="ct3-ha">' + (extra || '') + hdrBtns() + '<button class="btn btn-ghost btn-sm" onclick="ct3Terms()">Terms</button>' + camBtn('tab:' + tab, true) + '</div></div>' + (tab === 'overview' || tab === 'financial' ? methodLine() + viewBanner() : '');
   }
   function viewBanner() {
     var v = CT3.f.view; if (!vIsSnap(v)) return '';
@@ -20995,6 +20995,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function capexBlock() {
     var C = capexData(), open = 0, rows = CAPEX_CUTS.map(function (c) { open += c[3]; return { n: c[0], b: c[1], s: c[2], o: c[3] }; });
     var drv = CT3.cxd || 'off', ALLX = { region: 'All', bu: 'All', ptype: 'All', pillar: 'All', pl: 'All' }, OO = ct3Out(ALLX), DRV = { off: ['', 1, ''], o2s: ['02S outlook', OO.fyAop ? OO.out / OO.fyAop : 1, '02S full-year outlook ÷ 02S AOP'], mbc: ['McCarthy outlook', 1 + CX_MBC, 'McCarthy outlook ÷ McCarthy plan'], spc: ['Self-perform civil', 1 + CX_SPC, 'self-perform civil outlook ÷ its plan'] }, sc = DRV[drv][1], on = drv !== 'off', bud = C.budget * sc, rem = bud - C.ytd, left = rem - open;
+    CT3.cxCur = { drv: drv, name: on ? DRV[drv][0] : 'As set', sc: sc, bud: bud, left: left };
     var h = '<section class="ct3-blk" id="ct3-capex"><header><div><h2>CapEx</h2><div class="ct3-q">CapEx budget, spent to date and open requests · McCarthy, 02S and by pillar</div></div></header>';
     h += '<div class="ct3-ct">Scale budgets to the business<span class="ct3-sp"></span>' + seg('cxd', [['off', 'As set'], ['o2s', '02S outlook'], ['mbc', 'McCarthy outlook'], ['spc', 'Self-perform civil']], drv) + '</div>';
     h += '<div class="ct3-nt">' + (on ? 'Budgets are set before the year starts, for the business size the plan assumed. Scaled, each 02S budget is multiplied by the ratio of ' + DRV[drv][2] + ', ' + fp(sc, 0) + ', to show the CapEx the business would need if it finishes there. A guide, not an approval.' : 'Budgets are set before the year starts. Pick a driver to see them scaled to where the business is heading.') + '</div>';
@@ -21006,7 +21007,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>CapEx</th><th>' + (on ? 'Budget, scaled' : 'Budget') + '</th><th>Spent to date</th><th>% spent</th><th>Remaining</th><th>Open requests</th><th>Left after open requests</th></tr></thead><tbody>' +
       row('<b>McCarthy</b>', CAPEX_MBC.b, CAPEX_MBC.s, null, 'ct3-pr', 1) + row('<b>02S</b><small>Part of McCarthy CapEx</small>', C.budget, C.ytd, open, 'ct3-pr', 1) +
       rows.map(function (r) { return row('<span class="ct3-ind">' + escH(r.n) + '</span>', r.b, r.s, r.o, 'ct3-sub', 1); }).join('') + '</tbody></table></div>';
-    h += '<div class="ct3-nt">Open requests are CapEx asks not yet approved. Where they add up to more than the budget left, leadership has to choose which to ask for.' + (on ? ' The same factor is applied to McCarthy’s budget. The McCarthy and self-perform factors are placeholders until the McCarthy projection is loaded.' : '') + '</div>';
+    h += '<div class="ct3-nt">Open requests are CapEx asks not yet approved. Where they add up to more than the budget left, leadership has to choose which to ask for.' + (on ? ' The same factor is applied to McCarthy’s budget. The McCarthy and self-perform factors are placeholders until the McCarthy projection is loaded.' : '') + '</div>' + scenBlock('capex');
     return h + warnLine('Illustrative. Budget and open requests are manual loads until a system feeds them; spent to date comes from CMiC. Filters do not apply to CapEx. Request detail and categories are added once received.') + '</section>';
   }
   function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
@@ -21186,6 +21187,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var base = ct3Out(o), x = (CT3.paceX == null ? (rest ? base.rr * (12 - YTD) / rest : 1) * 100 : CT3.paceX) / 100, aopP = ct3Bridge(o).pro.aop, lo = Math.floor(P.worst * 100), hi = Math.ceil(P.best * 100);
     function row(lbl, X, cls, ctl) {
       var q = X == null ? base : ct3Out(o, X), pace = X == null ? (rest ? q.rr * (12 - YTD) / rest : 1) : X, pro = q.gmOut - q.ga;
+      if (ctl) CT3.paceCur = { pct: Math.round(pace * 100), rev: q.out, vs: q.out - q.fyAop, pro: pro - aopP };
       return '<tr class="' + cls + '"><td>' + lbl + '</td><td>' + (ctl ? '<span id="ct3-pv">' + Math.round(pace * 100) + '%</span>' : fp(pace, 0)) + '<small>of plan pace</small></td><td>' + fm(q.rr) + '</td><td><b>' + fm(q.out) + '</b></td><td class="' + tone(q.out - q.fyAop) + '">' + fsm(q.out - q.fyAop) + '</td><td>' + fm(pro) + '</td><td class="' + tone(pro - aopP) + '">' + fsm(pro - aopP) + '</td></tr>';
     }
     var h = '<section class="ct3-blk"><header><div><h2>Pace scenarios</h2><div class="ct3-q">Where the full year lands if the rest of the year runs at a given pace · pace is actual ÷ plan, so the plan’s seasonality is kept</div></div></header>';
@@ -21193,13 +21195,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       row('<b>Bear case</b><small>Lowest month so far, carried to year end</small>', P.worst, 'ct3-pr') + row('<b>Base case</b><small>Each line’s forecast method, as set in Settings</small>', null, 'ct3-pr') + row('<b>Bull case</b><small>Best month so far, carried to year end</small>', P.best, 'ct3-pr') +
       row('<span class="ct3-ind">Last week</span>', P.wk, 'ct3-sub') + row('<span class="ct3-ind">Last month</span>', P.m1, 'ct3-sub') + row('<span class="ct3-ind">Last 3 months</span>', P.m3, 'ct3-sub') + row('<span class="ct3-ind">Year to date</span>', P.ytd, 'ct3-sub') + row('<span class="ct3-ind">Plan pace</span>', 1, 'ct3-sub') +
       row('<b>Your pace</b><small><input type="range" min="' + lo + '" max="' + hi + '" step="1" value="' + Math.max(lo, Math.min(hi, Math.round(x * 100))) + '" style="width:200px;margin-top:6px" oninput="document.getElementById(\'ct3-pv\').textContent=this.value+\'%\'" onchange="ct3PaceX(this.value)"></small>', Math.max(lo, Math.min(hi, Math.round(x * 100))) / 100, 'ct3-tot', 1) + '</tbody></table></div>';
-    return h + '<div class="ct3-nt">The bear and bull cases are the goalposts. Drag your pace between them to see where the year lands. Recent months are usually a better guide than year to date as the business grows.</div></section>';
+    return h + '<div class="ct3-nt">The bear and bull cases are the goalposts. Drag your pace between them to see where the year lands. Recent months are usually a better guide than year to date as the business grows.</div>' + scenBlock('pace') + '</section>';
   }
   window.ct3PaceX = function (v) { CT3.paceX = parseFloat(v); ct3Render(); };
   window.ct3BrStep = function (k) { CT3.bstep = CT3.bstep === k ? '' : k; ct3Render(); };
   function scFinancial() {
     var S = ct3Sum(baseO()), O = ct3Out(baseO()), K3p = O.gmOut - O.ga, cn = cmpName(CT3.f), ct = CT3.f.compare === 'aop' ? 'target' : cn;
-    var h = head('financial', 'Financial', 'Plan to date and full-year outlook', '<button class="btn btn-ghost btn-sm" onclick="ct3Copy()">Copy as table</button>');
+    var h = head('financial', 'Financial', 'Plan to date and full-year outlook', '');
     var sS = '';
     h += '<div class="ct3-stt">' + [['sum', 'Summary'], ['wsc', 'Weekly scorecard'], ['out', 'Outlook'], ['capex', 'CapEx']].map(function (t) { return '<button class="' + ((CT3.ftab || 'sum') === t[0] ? 'on' : '') + '" onclick="ct3Pref(\'ftab\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
     sS += '<div class="ct3-ct">Year to date</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs ' + cn, tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + '</div>';
@@ -21351,9 +21353,10 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       tF += sf; tP += oj; tN += tY / tgt2;
       rows += '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + tF.toFixed(1) + '</td><td>' + fm(tv.out / tF) + '</td><td>$' + Math.round(tv.ga / tF * 1000) + 'k</td><td>–</td><td>' + fm(tY) + '</td><td>' + fm(tG27) + '</td><td><b>' + tN.toFixed(1) + '</b><small>' + (tN - tF >= 0 ? '+' : '−') + Math.abs(tN - tF).toFixed(1) + ' vs today</small></td></tr>';
     }
+    CT3.fteCur = (f.pillar === 'All' && f.pl === 'All') ? { changed: PILLARS.filter(function (pp) { return tg[pp.k] != null; }).map(function (pp) { return { k: pp.k, tgt: tg[pp.k] }; }).concat(tg['Shared overhead'] != null ? [{ k: 'Shared overhead', tgt: tg['Shared overhead'] }] : []), need: tN, cur: tF } : null;
     return '<section class="ct3-blk"><header><div><h2>Revenue and G&A per FTE</h2><div class="ct3-q">People per pillar and product line · FY26 revenue outlook per FTE · set a target revenue per FTE to see the people the FY27 forecast needs</div></div></header>' +
       '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>FTE</th><th>Revenue per FTE</th><th>G&A per FTE</th><th>Target revenue per FTE</th><th>FY27 revenue</th><th>FY27 G&A</th><th>FTE needed in FY27</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="ct3-fn2">The target starts at today’s revenue per FTE. Change it for a pillar to ask, for example, how many people Prefab needs at $6M per FTE instead of $6.8M. Product lines move in step with their pillar’s target, because headcount is only held at pillar level today. FTE needed = FY27 revenue ÷ target. FY27 G&A = FY27 revenue × each line’s FY26 G&A rate, so it grows with the business and assumes no change in overhead rates. Shared overhead is the people behind that G&A: its target is the revenue each of them supports, so these FTE grow with the business too. FTE is scaled by pillar to this view’s sample revenue. G&A per FTE uses the G&A allocated in the profit. Lines under 1 FTE in the workbook show a dash. Not cut by period, region or business unit.</div></section>';
+      '<div class="ct3-fn2">The target starts at today’s revenue per FTE. Change it for a pillar to ask, for example, how many people Prefab needs at $6M per FTE instead of $6.8M. Product lines move in step with their pillar’s target, because headcount is only held at pillar level today. FTE needed = FY27 revenue ÷ target. FY27 G&A = FY27 revenue × each line’s FY26 G&A rate, so it grows with the business and assumes no change in overhead rates. Shared overhead is the people behind that G&A: its target is the revenue each of them supports, so these FTE grow with the business too. FTE is scaled by pillar to this view’s sample revenue. G&A per FTE uses the G&A allocated in the profit. Lines under 1 FTE in the workbook show a dash. Not cut by period, region or business unit.</div>' + scenBlock('fte') + '</section>';
   }
   window.ct3Rpf = function (k, v) { var n = parseFloat(v); if (!(n > 0)) return; CT3.rpf = CT3.rpf || {}; CT3.rpf[k] = n; ct3Render(); };
   window.ct3PplExp = function (k) { CT3.pplx = CT3.pplx || {}; CT3.pplx[k] = !CT3.pplx[k]; ct3Render(); };
@@ -21509,14 +21512,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header><div><h2>Forecast methods by pillar and product line</h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Execution plan + opportunity: the detailed part of a line’s opportunity dollars is forecast from its execution plans, and the rest from the opportunity at the recent run rate. It suits lines with high plan coverage (see Plan coverage on Demand &amp; adoption).</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
   }
-  var AOP_SRC = [['Revenue and gross margin', 'By pillar, product line and month', 'AOP workbook (Excel)'], ['G&A budget', 'By pillar', 'AOP workbook (Excel)'], ['CapEx budget', 'By pillar', 'CapEx request form (Excel)']];
   function aopSrcBlock() {
-    return '<section class="ct3-blk"><header><div><h2>AOP source</h2><div class="ct3-q">AOP is tracked in Excel files today. Load the latest file here until a system feeds it.</div></div></header>' +
-      '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>What it covers</th><th>Cut</th><th>Source</th><th>Last loaded</th><th></th></tr></thead><tbody>' + AOP_SRC.map(function (x, i) {
-        return '<tr><td><b>' + x[0] + '</b></td><td>' + x[1] + '</td><td>' + x[2] + '</td><td>Nov 24<small>by Staging Admin</small></td><td><button class="btn btn-ghost btn-sm" onclick="ct3AopLoad(' + i + ')">Load new file</button></td></tr>';
-      }).join('') + '</tbody></table></div><div class="ct3-nt">A new file is checked against the ' + PLS.length + ' product lines and the months of the plan before it replaces the current AOP. The change is saved in the history with a reason.</div></section>';
+    return '<section class="ct3-blk"><header><div><h2>AOP source</h2><div class="ct3-q">AOP is tracked in Excel files today. Load the latest file here until a system feeds it.</div></div><span class="ct3-sp"></span><button class="btn btn-ghost btn-sm" onclick="ct3Sources()">All data sources</button></header>' +
+      '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>What it covers</th><th>Cut</th><th>How often</th><th>Last loaded</th><th>Status</th><th></th></tr></thead><tbody>' + [0, 1, 2].map(function (i) { var x = SRC_MAN[i];
+        return '<tr><td><b>' + x[0] + '</b></td><td>' + x[1] + '</td><td>' + x[2] + '</td><td>' + x[3] + '</td><td class="' + SRC_ST[x[4]][1] + '"><b>' + SRC_ST[x[4]][0] + '</b></td><td><button class="btn btn-ghost btn-sm" onclick="ct3LoadSrc(' + i + ')">Load new file</button></td></tr>';
+      }).join('') + '</tbody></table></div><div class="ct3-nt">A new file is checked against the ' + PLS.length + ' product lines and the months of the plan before it replaces the current AOP. See the lifecycle below.</div></section>';
   }
-  window.ct3AopLoad = function (i) { if (CT3.role !== 'admin') return; ct3Toast('Pick the ' + AOP_SRC[i][0].toLowerCase() + ' Excel file. It is checked before it replaces the AOP.'); };
+  window.ct3AopLoad = window.ct3LoadSrc;
   function setFyBlock(d) {
     var cur = fyArr(d), sv = fyArr(CT3.cfg), D = { share: 'Current opportunities, plus 02S’s share of projected McCarthy revenue. The share moves with what the pipeline shows.', rr: '02S alone: the prior year’s revenue is held flat. McCarthy growth is ignored.', rrm: '02S scaled with McCarthy: 02S keeps the prior year’s share of McCarthy revenue, so it grows when McCarthy grows.' };
     return '<section class="ct3-blk"><header><div><h2>Next year (FY27)</h2><div class="ct3-q">How FY27 revenue is forecast. The current year is set above, by product line.</div></div></header>' +
@@ -21694,7 +21696,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       (dirty ? '<button class="btn btn-ghost btn-sm" onclick="ct3SetDiscard()">Discard</button><button class="btn btn-dark btn-sm" onclick="ct3SetSave()">Save for everyone</button>' : '<button class="btn btn-ghost btn-sm" onclick="ct3Hist()">History</button>') + '</div>';
     var z = withAll(d, setSnap), S = z.S, O = z.O;
     h += '<div class="ct3-tiles">' + setTile('Full-year revenue outlook', fm(O.out), fsp(O.gap / O.fyAop) + ' vs AOP') + setTile('Full-year profit outlook', fm(z.K4), fp(z.K4 / O.out) + ' margin') + setTile('Operating margin, year to date', fp(S.opP), fbps(S.opP - S.opT) + ' vs plan') + '</div>';
-    h += setLineTable(d) + setFyBlock(d) + aopSrcBlock();
+    h += setLineTable(d) + setFyBlock(d) + aopSrcBlock() + aopLifeBlock();
     h += '<section class="ct3-blk"><header><div><h2>What this does to the numbers</h2><div class="ct3-q">All regions, all pillars, year to date and full-year outlook</div></div></header>' + setPreview(d) + '<div class="ct3-nt">Quarterly snapshots already taken keep the method they were taken with.</div></section>';
     return h;
   }
@@ -21759,6 +21761,16 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       '@media (max-width:1100px){.ct3-qcs{grid-template-columns:repeat(2,minmax(0,1fr))}.ct3-qcs>.ct3-qc,.ct3-qcs>.ct3-qc:nth-child(n+4){grid-column:auto}.ct3-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ct3-two{grid-template-columns:1fr}}';
     s.textContent += SET_CSS; document.head.appendChild(s);
   }
+  function ct3Css2() {
+    if ($e('ct3-css2')) return;
+    var s = document.createElement('style'); s.id = 'ct3-css2';
+    s.textContent = '.ct3-ha{flex-wrap:wrap;justify-content:flex-end}.ct3-bdg{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#DC1D34;color:#fff;font-size:10px;font-weight:700;text-align:center;margin-left:6px;padding:0 4px}' +
+      '.ct3-al{display:grid;grid-template-columns:12px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--g100)}.ct3-al b{font-size:14px}.ct3-al p{margin:3px 0 0;font-size:13px;color:var(--g600)}.ct3-al.rd b{font-weight:500;color:var(--g600)}.ct3-ad{width:9px;height:9px;border-radius:50%;margin-top:6px;background:#d97706}.ct3-ad.red{background:#DC1D34}' +
+      '.ct3-stp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}.ct3-sp1{border:1px solid var(--g200);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:24px 1fr;column-gap:10px;align-items:center}.ct3-sp1 span{grid-row:1 / span 2;width:24px;height:24px;border-radius:50%;background:var(--g100);display:grid;place-items:center;font-size:12px;font-weight:700}.ct3-sp1 small{color:var(--g500);font-size:11.5px}.ct3-sp1.done span{background:var(--charcoal);color:#fff}.ct3-sp1.now{border-color:var(--charcoal)}.ct3-sp1.now span{background:#DC1D34;color:#fff}' +
+      '.ct3-chk{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:12.5px;color:var(--g600)}.ct3-chk .w{color:#b45309;font-weight:600}' +
+      '@media print{.sb,.topbar,.ct3-fb,.ct3-ha,.ct3-stt{display:none!important}#ctApp .main{margin:0!important}}';
+    document.head.appendChild(s);
+  }
   function ct3Build() {
     var ct = $e('ctApp'); if (!ct || ct.getAttribute('data-ct3') === '2') return;
     var logo = ct.querySelector('.sb-logo'), logoHTML = logo ? logo.outerHTML : '';
@@ -21766,7 +21778,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     ct.innerHTML = '<nav class="sb">' + logoHTML + '<div class="sb-nav" style="padding-top:18px">' + nav + '</div><div class="sb-foot">02S Control Tower</div></nav>' +
       '<div class="main"><div class="topbar"><div class="tb-brand"><span>02S</span> Control Tower</div><div class="tb-right"><div class="persona-sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><select id="ct3-role" class="persona-drop" onchange="ct3Role(this.value)"><option value="leader">Leadership</option><option value="admin">Admin</option></select></div><button class="btn btn-ghost btn-sm" onclick="backFromCT()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex-shrink:0"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Workspaces</button></div></div>' +
       '<div class="content"><div class="ct3-wrap" id="ct3-main"></div></div></div>';
-    ct.setAttribute('data-ct3', '2'); ct3Css();
+    ct.setAttribute('data-ct3', '2'); ct3Css(); ct3Css2();
     if (!window.__ct3Bound) { window.__ct3Bound = 1; document.addEventListener('click', function () { if (CT3.open) { CT3.open = null; ct3Render(); } }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && CT3.open) { CT3.open = null; ct3Render(); } }); }
     if (!Object.keys(CT3.snap).length) seedSnaps();
   }
@@ -21891,13 +21903,128 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var m = MET[id];
     openModal(m.n, '<div class="ct3-mi"><p>' + escH(m.plain) + '</p><h4>Calculation</h4><p>' + escH(m.formula) + '</p><h4>Cut by</h4><p>' + escH(m.cut) + '</p></div>');
   }
+
+  /* ───────── data sources, alerts, export and saved scenarios (illustrative) ───────── */
+  var SRC_LIVE = [['Dynamics', 'CRM opportunities', 'Today 06:10'], ['Foundry', 'Opportunities, execution plans and DPUs', 'Today 06:10'], ['CMiC', 'Job actuals, budgets and billings', 'Today 06:05'], ['Yard Hub / T3', 'Orders and billings', 'Today 06:00']];
+  var SRC_MAN = [
+    ['AOP workbook (Excel)', 'Revenue and gross margin by pillar, product line and month', 'When the plan changes', 'Nov 3', 'ok'],
+    ['G&A budget (Anaplan export)', 'G&A budget by pillar', 'Monthly', 'Oct 31', 'ok'],
+    ['CapEx budget and open requests (form)', 'Budget and open requests by pillar', 'Monthly', 'Oct 15', 'late'],
+    ['Job forecasts for % complete lines (CMiC export)', 'Forecast % complete for the job-based lines', 'Monthly', 'Oct 31', 'ok'],
+    ['Hours by pillar and product line (Replicon)', 'People per line, for revenue and G&A per FTE', 'Weekly', 'Sep 20', 'late'],
+    ['Equipment fixed-asset flags', 'Which assets count as 02S', 'Monthly', 'Oct 31', 'ok'],
+    ['McCarthy revenue projection and prior-year base', 'McCarthy growth and self-perform groups', 'Quarterly', 'Not received', 'none'],
+    ['Utilization data for Prefab, Logistics and Procurement', 'Time or revenue against capacity', 'Monthly', 'Not received', 'none']];
+  var SRC_ST = { ok: ['Current', ''], late: ['Overdue', 'ct3-bad'], none: ['Not received', 'ct3-bad'] };
+  function srcAttn() { return SRC_MAN.filter(function (x) { return x[4] !== 'ok'; }).length; }
+  function ct3Sources() {
+    var adm = CT3.role === 'admin';
+    openModal('Data sources', '<div class="ct3-mi"><p>Live feeds refresh on their own and should always be current. Manual loads are files someone has to upload, so each one shows when it was last loaded and whether it is overdue.</p><h4>Live feeds</h4><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Source</th><th>What it feeds</th><th>Last refreshed</th><th>Status</th></tr></thead><tbody>' +
+      SRC_LIVE.map(function (x) { return '<tr><td><b>' + x[0] + '</b></td><td>' + x[1] + '</td><td>' + x[2] + '</td><td>Live</td></tr>'; }).join('') + '</tbody></table></div><h4 style="margin-top:14px">Manual loads · ' + srcAttn() + ' need attention</h4><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>File</th><th>What it covers</th><th>How often</th><th>Last loaded</th><th>Status</th>' + (adm ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      SRC_MAN.map(function (x, i) { return '<tr><td><b>' + x[0] + '</b></td><td>' + x[1] + '</td><td>' + x[2] + '</td><td>' + x[3] + '</td><td class="' + SRC_ST[x[4]][1] + '"><b>' + SRC_ST[x[4]][0] + '</b></td>' + (adm ? '<td><button class="btn btn-ghost btn-sm" onclick="ct3LoadSrc(' + i + ')">Load file</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div></div>');
+    var mc = document.querySelector('#modal .modal-card'); if (mc) { mc.style.maxWidth = '980px'; }
+  }
+  window.ct3LoadSrc = function (i) { if (CT3.role !== 'admin') return; ct3Toast('Pick the ' + SRC_MAN[i][0] + ' file. It is checked before it replaces the current one.'); };
+  function alertList() {
+    var ALLX = { region: 'All', bu: 'All', ptype: 'All' }, out = [], worst = null, T = tieData(DEF_F), C = capexData(), open = 0, i;
+    PILLARS.forEach(function (pp) { var W = wkData(mix(ALLX, { pillar: pp.k, pl: 'All' })), g = W.req ? W.need / W.req : 1; if (!worst || W.cum < worst.cum) worst = { n: pp.k, cum: W.cum, need: W.need, req: W.req, avg: W.avg, g: g }; });
+    if (worst) out.push(['pace', 'amber', worst.n + (worst.cum < 0 ? ' is behind plan pace' : ' is the closest to falling behind'), worst.n + ' is ' + (worst.cum < 0 ? fm(-worst.cum) + ' behind plan year to date' : fm(worst.cum) + ' ahead of plan year to date') + ', ' + avgW(worst.avg) + '. Plan pace is ' + cmpM(worst.req) + ' a week.', function () { window.ct3GoWsc(); }]);
+    CAPEX_CUTS.forEach(function (c) { open += c[3]; });
+    if (open > C.remaining) out.push(['capex', 'red', 'Open CapEx requests exceed the budget left', 'Open requests are ' + fm(open) + ', ' + fm(open - C.remaining) + ' more than the ' + fm(C.remaining) + ' left in the 02S budget. Leadership has to choose which to ask for.', function () { window.ct3GoCapex(); }]);
+    var aging = T.rows.filter(function (r) { return r.age > 45; }).sort(function (a, b) { return b.age - a.age; });
+    if (aging.length) out.push(['aging', 'amber', 'Sold work has waited too long for an execution plan', aging.length + ' product lines have sold work with no execution plan for more than 45 days, longest ' + aging[0].n + ' at ' + Math.round(aging[0].age) + ' days.', function () { CT3.dtab = 'ep'; window.ctNav('demand'); }]);
+    var slip = null; CMP_EPS.forEach(function (e) { var b = e[6][0], n = e[6][2]; if (b && n) { var d = HMON.indexOf(n) - HMON.indexOf(b); if (d < 0) d += 12; if (d > 0 && d < 9 && (!slip || d > slip.d)) slip = { e: e, d: d }; } });
+    if (slip) out.push(['slip', 'amber', 'An execution plan has slipped', slip.e[0] + ' at ' + slip.e[1] + ' (' + slip.e[3] + ') now ends in ' + slip.e[6][2] + ', ' + slip.d + ' months after its baseline end in ' + slip.e[6][0] + '.', function () { CT3.dtab = 'ep'; window.ctNav('demand'); }]);
+    var late = SRC_MAN.filter(function (x) { return x[4] === 'late'; });
+    if (late.length) out.push(['stale', 'red', 'Manual loads are overdue', late.map(function (x) { return x[0] + ' (last loaded ' + x[3] + ', due ' + x[2].toLowerCase() + ')'; }).join('; ') + '.', function () { ct3Sources(); }]);
+    out.push(['link', 'amber', 'Opportunity dollars are not tied to CMiC jobs', fp(1 - T.tied, 0) + ' of opportunity dollars (' + fm(T.oppUsd - T.tiedUsd) + ') are not tied to a CMiC job, so they cannot get an execution plan.', function () { CT3.dtab = 'ep'; window.ctNav('demand'); }]);
+    return out;
+  }
+  function alrUnread() { var a = CT3.alr || {}; return alertList().filter(function (x) { return !a[x[0]]; }).length; }
+  function ct3Alerts() {
+    var a = CT3.alr || {}, L = alertList();
+    openModal('Notifications', '<div class="ct3-mi"><div class="ct3-ha" style="margin:0 0 8px"><span class="ct3-sp"></span><button class="btn btn-ghost btn-sm" onclick="ct3AlrAll()">Mark all as read</button></div>' + L.map(function (x, i) {
+      return '<div class="ct3-al' + (a[x[0]] ? ' rd' : '') + '"><span class="ct3-ad ' + x[1] + '"></span><div><b>' + escH(x[2]) + '</b><p>' + escH(x[3]) + '</p></div><button class="btn btn-ghost btn-sm" onclick="ct3AlrGo(' + i + ')">Open</button></div>';
+    }).join('') + '<div class="ct3-fn2">Alerts come from thresholds set by admins: being behind plan pace, open CapEx above the budget left, sold work with no plan after 45 days, a plan end date moving, and overdue manual loads.</div></div>');
+    var mc = document.querySelector('#modal .modal-card'); if (mc) { mc.style.maxWidth = '720px'; }
+  }
+  window.ct3AlrGo = function (i) { var L = alertList(), x = L[i]; if (!x) return; CT3.alr = CT3.alr || {}; CT3.alr[x[0]] = 1; closeModal(); x[4](); ct3Render(); };
+  window.ct3AlrAll = function () { CT3.alr = CT3.alr || {}; alertList().forEach(function (x) { CT3.alr[x[0]] = 1; }); closeModal(); ct3Render(); };
+  function hdrBtns() {
+    var u = alrUnread(), n = srcAttn();
+    return '<button class="btn btn-ghost btn-sm" onclick="ct3Sources()">Data sources' + (n ? '<span class="ct3-bdg">' + n + '</span>' : '') + '</button><button class="btn btn-ghost btn-sm" onclick="ct3Alerts()">Notifications' + (u ? '<span class="ct3-bdg">' + u + '</span>' : '') + '</button><button class="btn btn-ghost btn-sm" onclick="ct3Export(\'xls\')">Export to Excel</button><button class="btn btn-ghost btn-sm" onclick="ct3Export(\'pdf\')">Export to PDF</button>';
+  }
+  window.ct3Export = function (kind) {
+    if (kind === 'pdf') { ct3Toast('Choose Save as PDF in the print window'); setTimeout(function () { window.print(); }, 350); return; }
+    var m = $e('ct3-main'); if (!m) return;
+    var b = '<h2>02S Control Tower · ' + escH(CT3.screen.charAt(0).toUpperCase() + CT3.screen.slice(1)) + ' · data as of ' + ASOF + '</h2>';
+    [].forEach.call(m.querySelectorAll('section.ct3-blk'), function (sec) {
+      var h2 = sec.querySelector('h2'), tb = sec.querySelectorAll('table'); if (!tb.length) return;
+      b += '<h3>' + escH(h2 ? h2.textContent : '') + '</h3>';
+      [].forEach.call(tb, function (t) { var c = t.cloneNode(true); [].forEach.call(c.querySelectorAll('input'), function (x) { x.parentNode.replaceChild(document.createTextNode(x.value), x); }); [].forEach.call(c.querySelectorAll('button,svg'), function (x) { x.parentNode.removeChild(x); }); b += c.outerHTML + '<br>'; });
+    });
+    var blob = new Blob(['<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>' + b + '</body></html>'], { type: 'application/vnd.ms-excel' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = '02S-Control-Tower-' + CT3.screen + '.xls'; document.body.appendChild(a); a.click(); document.body.removeChild(a); ct3Toast('Exported this view to Excel');
+  };
+  /* saved scenarios: paces, CapEx scaling and FTE targets, each saved with a reason */
+  var SCEN = [
+    { k: 'pace', d: 'Nov 6', who: 'Leadership user', name: 'Last 3 months as the baseline', c1: '101% of plan pace', c2: '$485M', c3: '+$3.7M', why: 'The pace we use as the baseline in the weekly leadership review.', use: { paceX: 101 } },
+    { k: 'pace', d: 'Oct 30', who: 'Leadership user', name: 'Lowest month, board prep', c1: '95% of plan pace', c2: '$480M', c3: '−$0.9M', why: 'Showing the board the worst case before the Q4 review.', use: { paceX: 95 } },
+    { k: 'capex', d: 'Nov 6', who: 'Staging Admin', name: 'If McCarthy finishes above plan', c1: 'McCarthy outlook, 109%', c2: '$65.4M', c3: '−$6.5M', why: 'Sizing next year’s CapEx ask if McCarthy finishes above plan.', use: { cxd: 'mbc' } },
+    { k: 'fte', d: 'Nov 13', who: 'Prefab pillar lead', name: 'Prefab at $1.6M per FTE', c1: 'Prefab $1.6M per FTE', c2: 'Prefab needs 104.4 FTE, against 111.6 today', c3: 'Prefab pillar lead', why: 'Prefab is planning FY27 hiring against a higher revenue per FTE.', use: { rpf: { 'Prefab': 1.6 } } }
+  ];
+  function scenBlock(k) {
+    var L = SCEN.map(function (x, i) { return [x, i]; }).filter(function (x) { return x[0].k === k; }), cols = { pace: ['Pace', 'Full-year revenue', 'vs AOP'], capex: ['Scaled to', 'Scaled budget', 'Left after open requests'], fte: ['Targets', 'Result', 'Owner'] }[k];
+    return '<div class="ct3-ct" style="margin-top:14px">Saved scenarios and why they were saved<span class="ct3-sp"></span><button class="btn btn-dark btn-sm" onclick="ct3SaveScen(\'' + k + '\')">Save current</button></div>' +
+      '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Saved</th><th>Name</th><th>' + cols[0] + '</th><th>' + cols[1] + '</th><th>' + cols[2] + '</th><th>Why</th><th></th></tr></thead><tbody>' + L.map(function (x) {
+        var e = x[0]; return '<tr><td>' + e.d + '<small>' + escH(e.who) + '</small></td><td><b>' + escH(e.name) + '</b></td><td>' + escH(e.c1) + '</td><td>' + escH(e.c2) + '</td><td>' + escH(e.c3) + '</td><td>' + escH(e.why) + '</td><td><button class="btn btn-ghost btn-sm" onclick="ct3UseScen(' + x[1] + ')">Use</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function ct3SaveScen(k) {
+    var cur = { pace: CT3.paceCur, capex: CT3.cxCur, fte: CT3.fteCur }[k];
+    if (!cur) { ct3Toast('Set pillar and product line to All to save the FTE targets'); return; }
+    openModal('Save this scenario', '<div class="ct3-mi"><p>' + ({ pace: 'Saves the pace you have set, with the full-year result it gives today.', capex: 'Saves the CapEx scaling you have chosen, with the budget it gives today.', fte: 'Saves the revenue per FTE targets you have set. The pillar lead who owns them is recorded.' }[k]) + '</p><div class="ct3-rz"><div class="ct3-rzt">Name</div><input class="ct3-reason" id="scn-n" placeholder="Name (optional)"></div><div class="ct3-rz"><div class="ct3-rzt">Why are you saving it?</div><input class="ct3-reason" id="scn-w" placeholder="Reason (required)"></div><div class="ct3-gb"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-dark" onclick="ct3SaveScenGo(\'' + k + '\')">Save</button></div></div>');
+    var mc = document.querySelector('#modal .modal-card'); if (mc) { mc.style.maxWidth = '560px'; }
+  }
+  window.ct3SaveScen = ct3SaveScen;
+  window.ct3SaveScenGo = function (k) {
+    var w = ($e('scn-w') || {}).value || '', n = ($e('scn-n') || {}).value || '', who = CT3.role === 'admin' ? 'Staging Admin' : 'Leadership user', e;
+    if (!w.trim()) { var i = $e('scn-w'); if (i) i.classList.add('bad'); ct3Toast('Add a reason'); return; }
+    if (k === 'pace') { var c = CT3.paceCur; e = { k: k, d: ASOF.slice(0, 6), who: who, name: n.trim() || ('Pace ' + c.pct + '%'), c1: c.pct + '% of plan pace', c2: fm(c.rev), c3: fsm(c.vs), why: w.trim(), use: { paceX: c.pct } }; }
+    else if (k === 'capex') { var x = CT3.cxCur; e = { k: k, d: ASOF.slice(0, 6), who: who, name: n.trim() || (x.name === 'As set' ? 'Budgets as set' : 'Scaled to ' + x.name), c1: x.name === 'As set' ? 'As set' : x.name + ', ' + fp(x.sc, 0), c2: fm(x.bud), c3: fsm(x.left), why: w.trim(), use: { cxd: x.drv } }; }
+    else { var f = CT3.fteCur, ch = f.changed; e = { k: k, d: ASOF.slice(0, 6), who: who, name: n.trim() || (ch.length ? ch.map(function (z) { return z.k; }).join(', ') + ' targets' : 'Targets as today'), c1: ch.length ? ch.map(function (z) { return z.k + ' $' + z.tgt.toFixed(1) + 'M'; }).join(', ') : 'As today', c2: f.need.toFixed(1) + ' FTE needed, against ' + f.cur.toFixed(1) + ' today', c3: ch.length ? ch.map(function (z) { return z.k; }).join(', ') + ' pillar lead' : 'All pillar leads', why: w.trim(), use: { rpf: JSON.parse(JSON.stringify(CT3.rpf || {})) } }; }
+    SCEN.unshift(e); closeModal(); ct3Render(); ct3Toast('Saved with your reason');
+  };
+  window.ct3UseScen = function (i) { var e = SCEN[i]; if (!e) return; if (e.use.paceX != null) CT3.paceX = e.use.paceX; if (e.use.cxd) CT3.cxd = e.use.cxd; if (e.use.rpf) CT3.rpf = JSON.parse(JSON.stringify(e.use.rpf)); ct3Render(); ct3Toast('Applied "' + e.name + '"'); };
+  /* AOP lifecycle: load, check against the previous version, approve, then lock and roll forward */
+  function aopLifeBlock() {
+    var st = CT3.aopl || 2, lines = withAll(CT3.cfg, function () { return lookLines(lookData()); }), byP = {}, flag = 0, tp = 0, tn = 0, tf = 0;
+    lines.forEach(function (l) { byP[l.pillar] = (byP[l.pillar] || 0) + l.f27; });
+    var steps = [['Load', 'v2 loaded Nov 3'], ['Check', 'against the previous version'], ['Approve', 'finance and pillar leads'], ['Lock', 'becomes the FY27 AOP']];
+    var sp = '<div class="ct3-stp">' + steps.map(function (x, i) { var n = i + 1, c = n < st ? 'done' : n === st ? 'now' : ''; return '<div class="ct3-sp1 ' + c + '"><span>' + (n < st ? '✓' : n) + '</span><b>' + x[0] + '</b><small>' + (n === 4 && st === 4 ? 'locked' : x[1]) + '</small></div>'; }).join('') + '</div>';
+    var rows = PILLARS.map(function (pp) {
+      var f = byP[pp.k] || 0, pv = f * (1 + .03 * Math.sin(hsh(pp.k + 'v1'))), nw = f * (1 + .025 * Math.sin(hsh(pp.k + 'v2') + 1)), ch = pv ? nw / pv - 1 : 0, rev = Math.abs(ch) > .02; if (rev) flag++; tp += pv; tn += nw; tf += f;
+      return '<tr><td><b>' + pp.k + '</b></td><td>' + fm(pv) + '</td><td>' + fm(nw) + '</td><td class="' + tone(ch) + '">' + fsp(ch) + (rev ? ' <span class="ct3-tag ct3-lim">review</span>' : '') + '</td><td>' + fm(f) + '</td><td class="' + tone(nw - f) + '">' + fsm(nw - f) + '</td></tr>';
+    }).join('');
+    var chk = ['15 of 15 product lines matched', '12 of 12 months present', 'Pillar totals add up to the file total', 'No negative or blank values', 'No new or removed product lines'], pend = { 'Prefab': 1, 'Professional services': 1 };
+    var appr = '<tr><td><b>Finance lead</b></td><td>' + (st >= 2 ? 'Approved' : 'Pending') + '</td></tr>' + PILLARS.map(function (pp) { var ok = st >= 3 || !pend[pp.k]; return '<tr><td>' + pp.k + ' pillar lead</td><td class="' + (ok ? '' : 'ct3-bad') + '">' + (ok ? 'Confirmed' : 'Pending') + '</td></tr>'; }).join('');
+    var act = st === 2 ? '<button class="btn btn-ghost btn-sm" onclick="ct3Toast(\'Reminder sent to the pending approvers\')">Remind pending approvers</button><button class="btn btn-dark btn-sm" onclick="ct3AopStep(3)">Approve AOP v2</button>' : st === 3 ? '<button class="btn btn-dark btn-sm" onclick="ct3AopStep(4)">Lock as the FY27 AOP</button>' : st === 4 ? '<span class="ct3-tag">Locked</span><button class="btn btn-ghost btn-sm" onclick="ct3AopStep(2)">Reset the demo</button>' : '';
+    return '<section class="ct3-blk"><header><div><h2>AOP lifecycle</h2><div class="ct3-q">Load the file, check it against the previous version, get it approved, then lock it as next year’s AOP</div></div></header>' + sp +
+      '<div class="ct3-ct">Check against the previous version<span class="ct3-sp"></span></div><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar, FY27</th><th>Previous file (v1)</th><th>This file (v2)</th><th>Change</th><th>Control Tower forecast</th><th>This file vs forecast</th></tr></thead><tbody>' + rows +
+      '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + fm(tp) + '</td><td>' + fm(tn) + '</td><td class="' + tone(tn - tp) + '">' + fsp(tp ? tn / tp - 1 : 0) + '</td><td>' + fm(tf) + '</td><td class="' + tone(tn - tf) + '">' + fsm(tn - tf) + '</td></tr></tbody></table></div>' +
+      '<div class="ct3-chk">' + chk.map(function (x) { return '<span>✓ ' + x + '</span>'; }).join('') + (flag ? '<span class="w">' + flag + ' pillar' + (flag > 1 ? 's' : '') + ' changed by more than 2% against the previous version</span>' : '') + '</div>' +
+      '<div class="ct3-ct" style="margin-top:14px">Approval</div><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Approver</th><th>Status</th></tr></thead><tbody>' + appr + '</tbody></table></div>' +
+      '<div class="ct3-ha" style="margin:12px 0 4px;justify-content:flex-end;gap:8px">' + act + '</div>' +
+      '<div class="ct3-nt">' + (st === 4 ? 'The FY27 AOP is locked. The Control Tower now compares FY27 against it, and the forecast keeps rolling forward from here.' : 'Locking makes this file the FY27 AOP. From then on the Control Tower compares FY27 against it, keeps the earlier versions, and rolls the forecast forward. Approvers and the checks are set by admins.') + '</div></section>';
+  }
+  window.ct3AopStep = function (n) { if (CT3.role !== 'admin') return; CT3.aopl = n; ct3Render(); if (n === 4) ct3Toast('Locked as the FY27 AOP'); };
   function ct3Copy() {
     var dim = CT3.view, lines = [[DIM_NAME[dim], 'Revenue', 'Plan', 'vs plan', 'Gross margin', 'Op profit'].join('\t')];
     groupList(dim).forEach(function (g) { var s = ct3Sum(baseO(g.o)); lines.push([g.k, fm(s.rev), fm(s.aop), fsp(s.aop ? s.rev / s.aop - 1 : 0), fp(s.gmP), fp(s.opP)].join('\t')); });
     try { navigator.clipboard.writeText(lines.join('\n')).then(function () { ct3Toast('Copied'); }, function () { ct3Toast('Copy was blocked by the browser'); }); } catch (e) { ct3Toast('Copy was blocked by the browser'); }
   }
 
-  window.ct3Terms = ct3Terms; window.ct3Open = ct3Open; window.ct3Set = ct3Set; window.ct3Reset = ct3Reset; window.ct3Pref = ct3Pref; window.ct3Drill = ct3Drill; window.ct3Info = ct3Info; window.ct3Copy = ct3Copy; window.ct3Snaps = ct3Snaps; window.ct3Take = ct3Take; window.ct3Role = ct3Role; window.ct3SetDiscard = ct3SetDiscard; window.ct3SetSave = ct3SetSave; window.ct3Hist = ct3Hist; window.ct3GateClose = ct3GateClose; window.ct3GoSet = ct3GoSet; window.ct3Data = ct3Data; window.ct3Line = ct3Line; window.ct3SaveGo = ct3SaveGo; window.ct3SetExp = ct3SetExp; window.ct3SetExp = ct3SetExp;
+  window.ct3Sources = ct3Sources; window.ct3Alerts = ct3Alerts; window.ct3Terms = ct3Terms; window.ct3Open = ct3Open; window.ct3Set = ct3Set; window.ct3Reset = ct3Reset; window.ct3Pref = ct3Pref; window.ct3Drill = ct3Drill; window.ct3Info = ct3Info; window.ct3Copy = ct3Copy; window.ct3Snaps = ct3Snaps; window.ct3Take = ct3Take; window.ct3Role = ct3Role; window.ct3SetDiscard = ct3SetDiscard; window.ct3SetSave = ct3SetSave; window.ct3Hist = ct3Hist; window.ct3GateClose = ct3GateClose; window.ct3GoSet = ct3GoSet; window.ct3Data = ct3Data; window.ct3Line = ct3Line; window.ct3SaveGo = ct3SaveGo; window.ct3SetExp = ct3SetExp; window.ct3SetExp = ct3SetExp;
   window.ctNav = function (id) {
     if (!SCREENS_FN[id]) id = 'overview';
     if (id === 'settings') { if (CT3.role !== 'admin') id = 'overview'; else if (CT3.screen !== 'settings') { ct3Gate(); return; } }
