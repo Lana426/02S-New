@@ -21004,9 +21004,9 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       return '<tr class="' + cls + '"><td>' + n + '</td><td>' + fm(bb) + was + '</td><td>' + fm(sp) + '</td><td>' + fp(bb ? sp / bb : 0, 0) + '</td><td>' + fm(r2) + '</td><td>' + (o == null ? '–' : fm(o)) + '</td><td class="' + (aft == null || Math.abs(aft) < .05 ? '' : tone(aft)) + '">' + (aft == null || Math.abs(aft) < .05 ? '–' : fsm(aft)) + '</td></tr>';
     }
     h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>CapEx</th><th>' + (on ? 'Budget, scaled' : 'Budget') + '</th><th>Spent to date</th><th>% spent</th><th>Remaining</th><th>Open requests</th><th>Left after open requests</th></tr></thead><tbody>' +
-      row('<b>McCarthy</b>', CAPEX_MBC.b, CAPEX_MBC.s, null, 'ct3-pr', 0) + row('<b>02S</b><small>Part of McCarthy CapEx</small>', C.budget, C.ytd, open, 'ct3-pr', 1) +
+      row('<b>McCarthy</b>', CAPEX_MBC.b, CAPEX_MBC.s, null, 'ct3-pr', 1) + row('<b>02S</b><small>Part of McCarthy CapEx</small>', C.budget, C.ytd, open, 'ct3-pr', 1) +
       rows.map(function (r) { return row('<span class="ct3-ind">' + escH(r.n) + '</span>', r.b, r.s, r.o, 'ct3-sub', 1); }).join('') + '</tbody></table></div>';
-    h += '<div class="ct3-nt">Open requests are CapEx asks not yet approved. Where they add up to more than the budget left, leadership has to choose which to ask for.' + (on ? ' McCarthy’s own budget is not scaled. The McCarthy and self-perform scales are placeholders until the McCarthy projection is loaded.' : '') + '</div>';
+    h += '<div class="ct3-nt">Open requests are CapEx asks not yet approved. Where they add up to more than the budget left, leadership has to choose which to ask for.' + (on ? ' The same factor is applied to McCarthy’s budget. The McCarthy and self-perform factors are placeholders until the McCarthy projection is loaded.' : '') + '</div>';
     return h + warnLine('Illustrative. Budget and open requests are manual loads until a system feeds them; spent to date comes from CMiC. Filters do not apply to CapEx. Request detail and categories are added once received.') + '</section>';
   }
   function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
