@@ -20375,7 +20375,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function ohAll(c) { return PLS.every(function (p) { return lineCfg(p, c).oh === 'rev'; }); }
   var PERIODS = { ytd: ['FY26 YTD (Jan–Oct)', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], q3: ['Q3 FY26', [6, 7, 8]], l3: ['Last 3 months', [7, 8, 9]], oct: ['Oct 2026', [9]] };
   var COMPARES = { aop: ['FY26 AOP', 1], py: ['Prior year', .9] };
-  /* Views: the live view, weekly snapshots (automatic, taken after costs post) and named snapshots (manual, e.g. Q2 v1). Factors are placeholders so a snapshot reads slightly behind live. */
+  /* Views: the live view, weekly snapshots (automatic, taken after costs post) and quarterly snapshots (manual, e.g. Q2 v1). Factors are placeholders so a snapshot reads slightly behind live. */
   var VIEWS = { live: ['Live view', 1, 'Nov 20'], w1: ['Weekly · Nov 13', .992, 'Nov 13'], w2: ['Weekly · Nov 6', .984, 'Nov 6'], w3: ['Weekly · Oct 30', .975, 'Oct 30'], q1: ['Quarterly · Q1 v1', .90, 'Apr 8'], q2: ['Quarterly · Q2 v1', .94, 'Jul 9'], q3: ['Quarterly · Q3 v1', .999, 'Nov 24'], q4: ['Quarterly · Q4 v1', .999, 'Nov 24'] };
   function vKey(k) { return VIEWS[k] ? k : 'live'; }
   function vF(k) { return VIEWS[vKey(k)][1]; }
@@ -20814,7 +20814,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   var PROFIT_BASIS = 'Profit basis: blended historical rates';
   function ct3Terms() {
-    var T = [['Plan (AOP)', 'The annual operating plan, locked in once a year.'], ['Actuals', 'Year-to-date results.'], ['Live view', 'Current numbers. They change as opportunities and execution plans are updated.'], ['Snapshot', 'A frozen copy of the live view at a given moment. It includes the full execution plan data and the computed forecast.'], ['Weekly snapshot', 'Automatic, taken after costs post. When costs post for each product line in CMiC is still to be confirmed.'], ['Named snapshot', 'Manual, likely quarterly, for example “Q2 v1”.'], ['Baseline', 'What an execution plan said when it was bell-rung.'], ['Profit basis', 'Profit on work without a detailed plan uses blended historical rates until the plan is detailed.']];
+    var T = [['Plan (AOP)', 'The annual operating plan, locked in once a year.'], ['Actuals', 'Year-to-date results.'], ['Live view', 'Current numbers. They change as opportunities and execution plans are updated.'], ['Snapshot', 'A frozen copy of the live view at a given moment. It includes the full execution plan data and the computed forecast.'], ['Weekly snapshot', 'Automatic, taken after costs post. When costs post for each product line in CMiC is still to be confirmed.'], ['Quarterly snapshot', 'Manual, taken by hand each quarter, for example “Q2 v1”.'], ['Baseline', 'What an execution plan said when it was bell-rung.'], ['Profit basis', 'Profit on work without a detailed plan uses blended historical rates until the plan is detailed.'], ['Demand plan unit (DPU)', 'One line of an execution plan, with planned dollars, timing and a fulfillment status. Several DPUs roll up to a plan.'], ['Pace', 'Actual revenue ÷ plan revenue. Carrying a pace through the rest of the year, with the plan’s seasonality, gives a full-year outlook.'], ['Scaling (CapEx)', 'Multiplying each CapEx budget by a business’s outlook ÷ its plan, to show the CapEx the business would need if it finishes there.'], ['Live feed and manual load', 'A live feed refreshes on its own. A manual load is a file someone uploads, so it can go overdue.']];
     openModal('Terms used in Control Tower', '<div class="ct3-mi">' + T.map(function (t) { return '<h4>' + t[0] + '</h4><p>' + t[1] + '</p>'; }).join('') + '</div>');
   }
   function methodTags() {
@@ -21647,7 +21647,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<div class="ct3-tiles ct3-t4">' + (q === 'base' ? tl('Plans compared', rows.length, 'each against its own baseline') : tl('Added', n.New, 'plans not in the snapshot')) + tl('Changed', n.Changed, 'plan $ or timing moved') + tl('Concluded or removed', n.Concluded + n.Removed, n.Concluded + ' concluded · ' + n.Removed + ' removed') + tl('Net plan $ change', cmpS(net), 'across the plans below') + '</div>';
     h += '<div class="ct3-ha" style="margin:4px 0 10px"><b style="font-size:13px">Summary</b><span class="ct3-sp"></span>' + seg('cview', [['pl', 'Pillar → product line'], ['proj', 'Region → project']], CT3.cview) + '</div>' + cmpAgg(rows, CT3.cview);
     if (rec) h += '<div class="ct3-nt">' + (cfgSame(rec.cfg || mkCfg(), CT3.cfg) ? 'Settings (methods) are unchanged since this snapshot.' : 'Settings have changed since this snapshot. See History for what changed and why.') + '</div>';
-    h += warnLine('Illustrative. Each snapshot, weekly or named, keeps the full EP data as it stood that day (plan $, dates, product line, project, status) and the computed forecast. An EP’s baseline is what it said when it was bell-rung. It is kept with the plan and is not the first snapshot the plan appears in.');
+    h += warnLine('Illustrative. Each snapshot, weekly or quarterly, keeps the full EP data as it stood that day (plan $, dates, product line, project, status) and the computed forecast. An EP’s baseline is what it said when it was bell-rung. It is kept with the plan and is not the first snapshot the plan appears in.');
     return h + '</section>' + cmpListBlock(rows);
   }
   var CMP_PP = 5;
