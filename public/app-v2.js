@@ -21552,6 +21552,19 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<section class="ct3-blk"><header><div><h2>Forecast methods by pillar and product line</h2><div class="ct3-q">Set a whole pillar at once, or a single product line. Changed cells are highlighted.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>Revenue forecast</th><th>Cost to complete</th><th>Overhead allocation</th><th>Full-year revenue</th><th>Full-year profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="ct3-nt">Forecast method per product line: assumed to be set by pillar leads. Who may change it is an open question for the client.</div><div class="ct3-nt">Defaults follow the readiness map: billings-based lines use run rate, job-based lines use % complete.</div><div class="ct3-nt">Execution plan + opportunity: the detailed part of a line’s opportunity dollars is forecast from its execution plans, and the rest from the opportunity at the recent run rate. It suits lines with high plan coverage (see Plan coverage on Demand &amp; adoption).</div><div class="ct3-nt">Overhead is one pool. A line set to None carries none, and the other lines carry more so the total holds.</div></section>';
   }
+  /* pillar leads: set once in Settings, recorded automatically wherever a pillar owns a saved decision */
+  function leadBlock() {
+    CT3.leads = CT3.leads || {};
+    return '<section class="ct3-blk"><header><div><h2>Pillar leads</h2><div class="ct3-q">Set once. Saved scenarios, such as revenue per FTE targets, record the lead of each pillar they touch.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar</th><th>Pillar lead</th></tr></thead><tbody>' + PILLARS.map(function (pp) {
+      return '<tr><td><b>' + escH(pp.k) + '</b></td><td><input class="ct3-reason" style="width:220px" placeholder="Name" value="' + escH(CT3.leads[pp.k] || '') + '" onchange="ct3Lead(\'' + escH(jsq(pp.k)) + '\',this.value)"></td></tr>';
+    }).join('') + '</tbody></table></div></section>';
+  }
+  window.ct3Lead = function (k, v) { CT3.leads = CT3.leads || {}; CT3.leads[k] = (v || '').trim(); ct3Toast('Pillar lead saved'); };
+  function leadsFor(ch) {
+    var L = CT3.leads || {}, ks = ch.map(function (z) { return z.k; }).filter(function (k) { return k !== 'Shared overhead'; });
+    if (!ks.length) return 'All pillar leads';
+    return ks.map(function (k) { return L[k] ? L[k] + ' (' + k + ')' : k + ': lead not set'; }).join(', ');
+  }
   function aopSrcBlock() {
     return '<section class="ct3-blk"><header><div><h2>AOP source</h2><div class="ct3-q">AOP is tracked in Excel files today. Load the latest file here until a system feeds it.</div></div><span class="ct3-sp"></span><button class="btn btn-ghost btn-sm" onclick="ct3Sources()">All data sources</button></header>' +
       '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>What it covers</th><th>Cut</th><th>How often</th><th>Last loaded</th><th>Status</th><th></th></tr></thead><tbody>' + [0, 1, 2].map(function (i) { var x = SRC_MAN[i];
@@ -21736,7 +21749,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       (dirty ? '<button class="btn btn-ghost btn-sm" onclick="ct3SetDiscard()">Discard</button><button class="btn btn-dark btn-sm" onclick="ct3SetSave()">Save for everyone</button>' : '<button class="btn btn-ghost btn-sm" onclick="ct3Hist()">History</button>') + '</div>';
     var z = withAll(d, setSnap), S = z.S, O = z.O;
     h += '<div class="ct3-tiles">' + setTile('Full-year revenue outlook', fm(O.out), fsp(O.gap / O.fyAop) + ' vs AOP') + setTile('Full-year profit outlook', fm(z.K4), fp(z.K4 / O.out) + ' margin') + setTile('Operating margin, year to date', fp(S.opP), fbps(S.opP - S.opT) + ' vs plan') + '</div>';
-    h += setLineTable(d) + '<section class="ct3-blk"><header><div><h2>What this does to the numbers</h2><div class="ct3-q">All regions, all pillars, year to date and full-year outlook</div></div></header>' + setPreview(d) + '<div class="ct3-nt">Quarterly snapshots already taken keep the method they were taken with.</div></section>' + setFyBlock(d) + aopSrcBlock() + aopLifeBlock();
+    h += setLineTable(d) + leadBlock() + '<section class="ct3-blk"><header><div><h2>What this does to the numbers</h2><div class="ct3-q">All regions, all pillars, year to date and full-year outlook</div></div></header>' + setPreview(d) + '<div class="ct3-nt">Quarterly snapshots already taken keep the method they were taken with.</div></section>' + setFyBlock(d) + aopSrcBlock() + aopLifeBlock();
     return h;
   }
   function ct3Role(r) { CT3.role = r; CT3.draft = null; if (r !== 'admin' && CT3.screen === 'settings') CT3.screen = 'overview'; ct3Render(); }
@@ -22029,17 +22042,16 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function ct3SaveScen(k) {
     var cur = { pace: CT3.paceCur, capex: CT3.cxCur, fte: CT3.fteCur }[k];
     if (!cur) { ct3Toast('Set pillar and product line to All to save the FTE targets'); return; }
-    openModal('Save this scenario', '<div class="ct3-mi"><p>' + ({ pace: 'Saves the pace you have set, with the full-year result it gives today.', capex: 'Saves the CapEx scaling you have chosen, with the budget it gives today.', fte: 'Saves the revenue per FTE targets you have set, with the pillar lead who owns them.' }[k]) + '</p>' + (k === 'fte' ? '<div class="ct3-rz"><div class="ct3-rzt">Pillar lead who owns these targets</div><input class="ct3-reason" id="scn-l" placeholder="Pillar lead (required)"></div>' : '') + '<div class="ct3-rz"><div class="ct3-rzt">Name</div><input class="ct3-reason" id="scn-n" placeholder="Name (optional)"></div><div class="ct3-rz"><div class="ct3-rzt">Why are you saving it?</div><input class="ct3-reason" id="scn-w" placeholder="Reason (required)"></div><div class="ct3-gb"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-dark" onclick="ct3SaveScenGo(\'' + k + '\')">Save</button></div></div>');
+    openModal('Save this scenario', '<div class="ct3-mi"><p>' + ({ pace: 'Saves the pace you have set, with the full-year result it gives today.', capex: 'Saves the CapEx scaling you have chosen, with the budget it gives today.', fte: 'Saves the revenue per FTE targets you have set, with the lead of each pillar you changed, taken from Settings.' }[k]) + '</p><div class="ct3-rz"><div class="ct3-rzt">Name</div><input class="ct3-reason" id="scn-n" placeholder="Name (optional)"></div><div class="ct3-rz"><div class="ct3-rzt">Why are you saving it?</div><input class="ct3-reason" id="scn-w" placeholder="Reason (required)"></div><div class="ct3-gb"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-dark" onclick="ct3SaveScenGo(\'' + k + '\')">Save</button></div></div>');
     var mc = document.querySelector('#modal .modal-card'); if (mc) { mc.style.maxWidth = '560px'; }
   }
   window.ct3SaveScen = ct3SaveScen;
   window.ct3SaveScenGo = function (k) {
     var w = ($e('scn-w') || {}).value || '', n = ($e('scn-n') || {}).value || '', who = CT3.role === 'admin' ? 'Staging Admin' : 'Leadership user', e;
-    var ld = (($e('scn-l') || {}).value || '').trim(); if (k === 'fte' && !ld) { var il = $e('scn-l'); if (il) il.classList.add('bad'); ct3Toast('Add the pillar lead'); return; }
     if (!w.trim()) { var i = $e('scn-w'); if (i) i.classList.add('bad'); ct3Toast('Add a reason'); return; }
     if (k === 'pace') { var c = CT3.paceCur; e = { k: k, d: ASOF.slice(0, 6), who: who, name: n.trim() || ('Pace ' + c.pct + '%'), c1: c.pct + '% of plan pace', c2: fm(c.rev), c3: fsm(c.vs), why: w.trim(), use: { paceX: c.pct } }; }
     else if (k === 'capex') { var x = CT3.cxCur; e = { k: k, d: ASOF.slice(0, 6), who: who, name: n.trim() || (x.name === 'As set' ? 'Budgets as set' : 'Scaled to ' + x.name), c1: x.name === 'As set' ? 'As set' : x.name + ', ' + fp(x.sc, 0), c2: fm(x.bud), c3: fsm(x.left), why: w.trim(), use: { cxd: x.drv } }; }
-    else { var f = CT3.fteCur, ch = f.changed; e = { k: k, d: ASOF.slice(0, 6), who: who, name: n.trim() || (ch.length ? ch.map(function (z) { return z.k; }).join(', ') + ' targets' : 'Targets as today'), c1: ch.length ? ch.map(function (z) { return z.k + ' $' + z.tgt.toFixed(1) + 'M'; }).join(', ') : 'As today', c2: f.part ? 'Targets only (filters set)' : f.need.toFixed(1) + ' FTE needed, against ' + f.cur.toFixed(1) + ' today', c3: ld, why: w.trim(), use: { rpf: JSON.parse(JSON.stringify(CT3.rpf || {})) } }; }
+    else { var f = CT3.fteCur, ch = f.changed; e = { k: k, d: ASOF.slice(0, 6), who: who, name: n.trim() || (ch.length ? ch.map(function (z) { return z.k; }).join(', ') + ' targets' : 'Targets as today'), c1: ch.length ? ch.map(function (z) { return z.k + ' $' + z.tgt.toFixed(1) + 'M'; }).join(', ') : 'As today', c2: f.part ? 'Targets only (filters set)' : f.need.toFixed(1) + ' FTE needed, against ' + f.cur.toFixed(1) + ' today', c3: leadsFor(ch), why: w.trim(), use: { rpf: JSON.parse(JSON.stringify(CT3.rpf || {})) } }; }
     SCEN.unshift(e); closeModal(); ct3Render(); ct3Toast('Saved with your reason');
   };
   window.ct3UseScen = function (i) { var e = SCEN[i]; if (!e) return; if (e.use.paceX != null) CT3.paceX = e.use.paceX; if (e.use.cxd) CT3.cxd = e.use.cxd; if (e.use.rpf) CT3.rpf = JSON.parse(JSON.stringify(e.use.rpf)); ct3Render(); ct3Toast('Applied "' + e.name + '"'); };
