@@ -21098,24 +21098,24 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   /* One bar per budget: spent, then open requests, against the budget line. Over the line means the requests do not fit. */
   function capexBars(bars, spent, open) {
-    var W = 760, rh = 84, H = bars.length * rh + 4, pl = 190, pr = 24, mx = 0;
+    var W = 760, rh = 96, H = bars.length * rh + 4, pl = 190, pr = 24, mx = 0;
     bars.forEach(function (b) { mx = Math.max(mx, b[1], spent + open); }); mx *= 1.04;
     function X(v) { return pl + v / mx * (W - pl - pr); }
     var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ct3-svg ct3-scn" role="img" aria-label="CapEx budget, spent to date and open requests">';
     bars.forEach(function (b, i) {
-      var y = 26 + i * rh, bud = b[1], left = bud - spent - open, xS = X(spent), xO = X(Math.min(spent + open, bud)), xB = X(bud), xT = X(spent + open);
+      var y = 36 + i * rh, bud = b[1], left = bud - spent - open, xS = X(spent), xO = X(Math.min(spent + open, bud)), xB = X(bud), xT = X(spent + open);
       h += '<text x="' + (pl - 12) + '" y="' + (y + 22) + '" text-anchor="end" font-size="13" font-weight="700" fill="#27272a">' + escH(b[0]) + '</text>' +
-        '<rect x="' + pl + '" y="' + y + '" width="' + (xB - pl).toFixed(1) + '" height="32" rx="5" fill="#f4f4f5"/>' +
+        '<rect x="' + pl + '" y="' + y + '" width="' + (xB - pl).toFixed(1) + '" height="32" rx="5" fill="#f4f4f5" stroke="#ececee"/>' +
         '<rect x="' + pl + '" y="' + y + '" width="' + (xS - pl).toFixed(1) + '" height="32" rx="5" fill="#C8102E"><title>Spent to date · ' + fm(spent) + '</title></rect>' +
         '<rect x="' + xS.toFixed(1) + '" y="' + y + '" width="' + Math.max(0, xO - xS).toFixed(1) + '" height="32" fill="#8C8C8C"><title>Open requests · ' + fm(open) + '</title></rect>';
       if (left < 0) h += '<rect x="' + xB.toFixed(1) + '" y="' + y + '" width="' + (xT - xB).toFixed(1) + '" height="32" fill="#2B2B2B"><title>Over budget · ' + fm(-left) + '</title></rect>';
       h += '<text x="' + (pl + 10) + '" y="' + (y + 21) + '" font-size="12.5" font-weight="700" fill="#fff">Spent ' + fm(spent) + '</text>';
       if (xO - xS > 120) h += '<text x="' + (xS + 10).toFixed(1) + '" y="' + (y + 21) + '" font-size="12.5" font-weight="700" fill="#fff">Open ' + fm(open) + '</text>';
-      if (left < 0 && xT - xB > 80) h += '<text x="' + (xB + 10).toFixed(1) + '" y="' + (y + 21) + '" font-size="12.5" font-weight="700" fill="#fff">Over ' + fm(-left) + '</text>';
-      h += '<line x1="' + xB.toFixed(1) + '" x2="' + xB.toFixed(1) + '" y1="' + (y - 8) + '" y2="' + (y + 40) + '" stroke="#2B2B2B" stroke-width="2"/><text x="' + xB.toFixed(1) + '" y="' + (y - 12) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#2B2B2B">Budget ' + fm(bud) + '</text>' +
-        '<text x="' + pl + '" y="' + (y + 54) + '" font-size="12.5" fill="' + '#2B2B2B' + '" font-weight="700">' + (left < 0 ? fm(-left) + ' short if every open request is approved' : fm(left) + ' left if every open request is approved') + '</text>';
+      if (left < 0 && xT - xB > 100) h += '<text x="' + (xB + 10).toFixed(1) + '" y="' + (y + 21) + '" font-size="12.5" font-weight="700" fill="#fff">Over ' + fm(-left) + '</text>';
+      h += '<line x1="' + xB.toFixed(1) + '" x2="' + xB.toFixed(1) + '" y1="' + (y - 8) + '" y2="' + (y + 40) + '" stroke="#2B2B2B" stroke-width="2"/><rect x="' + (xB - 52).toFixed(1) + '" y="' + (y - 26) + '" width="104" height="18" rx="9" fill="#2B2B2B"/><text x="' + xB.toFixed(1) + '" y="' + (y - 13.5) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Budget ' + fm(bud) + '</text>' +
+        '<text x="' + pl + '" y="' + (y + 56) + '" font-size="12.5" fill="#71717a"><tspan font-weight="800" fill="#2B2B2B">' + (left < 0 ? fm(-left) + ' short' : fm(left) + ' left') + '</tspan> if every open request is approved</text>';
     });
-    return h + '</svg><div class="ct3-lg"><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C8102E;margin-right:5px;vertical-align:-1px"></i>Spent to date</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#8C8C8C;margin-right:5px;vertical-align:-1px"></i>Open requests, not yet approved</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#2B2B2B;margin-right:5px;vertical-align:-1px"></i>Over the budget line</span></div>';
+    return h + '</svg><div class="ct3-lg"><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#C8102E;margin-right:6px;vertical-align:0"></i>Spent to date</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#8C8C8C;margin-right:6px;vertical-align:0"></i>Open requests, not yet approved</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#2B2B2B;margin-right:6px;vertical-align:0"></i>Over the budget line</span></div>';
   }
   function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
   function lookData() {
@@ -21339,12 +21339,12 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     function Wd(v) { return Math.max(2, v / mx * (W - pl - pr)); }
     var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ct3-svg ct3-scn" role="img" aria-label="People today and needed in FY27, by pillar">';
     rows.forEach(function (r, i) {
-      var y = 4 + i * rh, up = r.b >= r.a, c = up ? '#2563eb' : '#dc2626';
-      h += '<text x="' + (pl - 12) + '" y="' + (y + 28) + '" text-anchor="end" font-size="13" fill="#27272a" font-weight="700">' + escH(r.n) + '</text>' +
-        '<rect x="' + pl + '" y="' + y + '" width="' + Wd(r.a).toFixed(1) + '" height="21" rx="4" fill="#d4d4d8"/><text x="' + (pl + Wd(r.a) + 8).toFixed(1) + '" y="' + (y + 15) + '" font-size="12" fill="#52525b">' + r.a.toFixed(1) + ' today</text>' +
-        '<rect x="' + pl + '" y="' + (y + 25) + '" width="' + Wd(r.b).toFixed(1) + '" height="21" rx="4" fill="' + c + '"/><text x="' + (pl + Wd(r.b) + 8).toFixed(1) + '" y="' + (y + 40) + '" font-size="12" font-weight="700" fill="' + c + '">' + r.b.toFixed(1) + ' needed (' + (up ? '+' : '−') + Math.abs(r.b - r.a).toFixed(1) + ')</text>';
+      var y = 4 + i * rh, up = r.b >= r.a, c = '#C8102E';
+      h += '<text x="' + (pl - 12) + '" y="' + (y + 28) + '" text-anchor="end" font-size="13" fill="#2B2B2B" font-weight="700">' + escH(r.n) + '</text>' +
+        '<rect x="' + pl + '" y="' + y + '" width="' + Wd(r.a).toFixed(1) + '" height="21" rx="10.5" fill="#e4e4e7"><title>' + escH(r.n) + ' today · ' + r.a.toFixed(1) + '</title></rect><text x="' + (pl + Wd(r.a) + 8).toFixed(1) + '" y="' + (y + 15) + '" font-size="12" fill="#71717a"><tspan font-weight="700" fill="#2B2B2B">' + r.a.toFixed(1) + '</tspan> today</text>' +
+        '<rect x="' + pl + '" y="' + (y + 25) + '" width="' + Wd(r.b).toFixed(1) + '" height="21" rx="10.5" fill="' + c + '"><title>' + escH(r.n) + ' needed · ' + r.b.toFixed(1) + '</title></rect><text x="' + (pl + Wd(r.b) + 8).toFixed(1) + '" y="' + (y + 40) + '" font-size="12" fill="#71717a"><tspan font-weight="700" fill="#2B2B2B">' + r.b.toFixed(1) + '</tspan> needed  <tspan font-weight="700" fill="' + c + '">' + (up ? '+' : '−') + Math.abs(r.b - r.a).toFixed(1) + '</tspan></text>';
     });
-    return h + '</svg><div class="ct3-lg"><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#d4d4d8;margin-right:5px;vertical-align:-1px"></i>Today</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#2563eb;margin-right:5px;vertical-align:-1px"></i>Needed in FY27, at the target revenue per FTE</span></div>';
+    return h + '</svg><div class="ct3-lg"><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#d4d4d8;margin-right:6px;vertical-align:0"></i>Today</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C8102E;margin-right:5px;vertical-align:-1px"></i>Needed in FY27, at the target revenue per FTE</span></div>';
   }
 
   /* Pace scenarios: carry a pace through the rest of the year. Pace is actual ÷ plan, so the plan's seasonality is kept. Best and worst are the best and lowest month so far. */
