@@ -21085,7 +21085,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<div class="ct3-ct">Scale budgets to the business<span class="ct3-sp"></span>' + seg('cxd', [['off', 'As set'], ['o2s', '02S outlook'], ['mbc', 'McCarthy outlook'], ['spc', 'Self-perform civil']], drv) + '</div>';
     h += '<div class="ct3-nt">' + (on ? 'Budgets are set before the year starts, for the business size the plan assumed. Scaled, each 02S budget is multiplied by the ratio of ' + DRV[drv][2] + ', ' + fp(sc, 0) + ', to show the CapEx the business would need if it finishes there. A guide, not an approval.' : 'Budgets are set before the year starts. Pick a driver to see them scaled to where the business is heading.') + '</div>';
     h += '<div class="ct3-tiles ct3-t4">' + ptile('CapEx budget', fm(bud), on ? 'scaled ' + fp(sc, 0) + ' · set at ' + fm(C.budget) : '02S, full year', '', 'Manual load') + ptile('Spent to date', fm(C.ytd), fp(bud ? C.ytd / bud : 0, 0) + ' of budget', '', 'CMiC') + (on ? ptile('CapEx remaining', fm(rem), fp(bud ? rem / bud : 0, 0) + ' of budget left', '', 'Calculated') : tile('X1', fm(C.remaining), fp(1 - C.used, 0) + ' of budget left', '', '', 'Calculated')) + ptile('Open requests', fm(open), left < 0 ? fm(-left) + ' more than the budget left' : fm(left) + ' left after requests', left < 0 ? 'ct3-bad' : '', 'Manual load') + '</div>';
-    h += '<div class="ct3-ct">Cumulative CapEx against each budget scenario</div>' + capexLines(['off', 'o2s', 'mbc', 'spc'].map(function (k) { return [k === 'off' ? 'As set' : DRV[k][0], C.budget * DRV[k][1], k === drv]; }), C.cumAct, open);
+    h += '<div class="ct3-ct">Budget, spent and open requests</div>' + capexBars(on ? [['As set', C.budget], ['Scaled: ' + DRV[drv][0], bud]] : [['2026 budget', C.budget]], C.ytd, open);
     function row(n, b, sp, o, cls, scale) {
       var bb = scale ? b * sc : b, r2 = bb - sp, aft = o == null ? null : r2 - o, was = scale && on ? '<small>set at ' + fm(b) + '</small>' : '';
       return '<tr class="' + cls + '"><td>' + n + '</td><td>' + fm(bb) + was + '</td><td>' + fm(sp) + '</td><td>' + fp(bb ? sp / bb : 0, 0) + '</td><td>' + fm(r2) + '</td><td>' + (o == null ? '–' : fm(o)) + '</td><td class="' + (aft == null || Math.abs(aft) < .05 ? '' : tone(aft)) + '">' + (aft == null || Math.abs(aft) < .05 ? '–' : fsm(aft)) + '</td></tr>';
@@ -21116,37 +21116,6 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
         '<text x="' + pl + '" y="' + (y + 54) + '" font-size="12.5" fill="' + '#2B2B2B' + '" font-weight="700">' + (left < 0 ? fm(-left) + ' short if every open request is approved' : fm(left) + ' left if every open request is approved') + '</text>';
     });
     return h + '</svg><div class="ct3-lg"><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#C8102E;margin-right:5px;vertical-align:-1px"></i>Spent to date</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#8C8C8C;margin-right:5px;vertical-align:-1px"></i>Open requests, not yet approved</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#2B2B2B;margin-right:5px;vertical-align:-1px"></i>Over the budget line</span></div>';
-  }
-  /* Cumulative spend by month against one flat budget line per scenario. Actual to YTD, then dashed to year end as if every open request is approved (spread evenly, illustrative). */
-  function capexLines(bl, act, open) {
-    var W = 760, H = 330, pl = 54, pr = 182, pt = 20, pb = 40, n = act.length, last = act[n - 1], i, mx = 0;
-    var proj = [last]; for (i = n + 1; i <= 12; i++) proj.push(last + open * (i - n) / (12 - n));
-    var end = proj[proj.length - 1];
-    bl.forEach(function (b) { mx = Math.max(mx, b[1]); }); mx = Math.max(mx, end) * 1.06;
-    function X(m) { return pl + (m - 1) / 11 * (W - pl - pr); }
-    function Y(v) { return pt + (1 - v / mx) * (H - pt - pb); }
-    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ct3-svg ct3-scn" role="img" aria-label="Cumulative CapEx against budget scenarios">', t, step = mx > 120 ? 40 : mx > 60 ? 20 : 10;
-    for (t = 0; t <= mx; t += step) h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" stroke="#e4e4e7"/><text x="' + (pl - 8) + '" y="' + (Y(t) + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#71717a">$' + t + 'M</text>';
-    for (i = 1; i <= 12; i++) h += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 16) + '" text-anchor="middle" font-size="11" fill="#71717a">' + MON[i - 1] + '</text>';
-    var sh = ['#2B2B2B', '#7a7a7a', '#4a4a4a', '#9a9a9a'], ends = [];
-    bl.forEach(function (b, k) {
-      var y = Y(b[1]), sel = b[2], dash = ['', '8 4', '2 4', '14 4 2 4'][k];
-      h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + sh[k] + '" stroke-width="' + (sel ? 3 : 1.6) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '><title>' + escH(b[0]) + ' budget · ' + fm(b[1]) + '</title></line>';
-      ends.push({ y: y, t: b[0] + ' ' + fm(b[1]), sel: sel, c: sh[k] });
-    });
-    ends.sort(function (a, b) { return a.y - b.y; });
-    for (i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
-    ends.forEach(function (e) { h += '<text x="' + (W - pr + 8) + '" y="' + (e.y + 4).toFixed(1) + '" font-size="12" font-weight="' + (e.sel ? 800 : 600) + '" fill="' + e.c + '">' + escH(e.t) + '</text>'; });
-    var pa = act.map(function (v, j) { return (j ? 'L' : 'M') + X(j + 1).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
-    var pp = proj.map(function (v, j) { return (j ? 'L' : 'M') + X(n + j).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
-    h += '<path d="' + pp + '" fill="none" stroke="#C8102E" stroke-width="3" stroke-dasharray="3 6" stroke-linecap="round"><title>If every open request is approved · ' + fm(end) + ' by December</title></path>' +
-      '<path d="' + pa + '" fill="none" stroke="#C8102E" stroke-width="3.5" stroke-linejoin="round"><title>Spent to date · ' + fm(last) + '</title></path>' +
-      '<circle cx="' + X(n).toFixed(1) + '" cy="' + Y(last).toFixed(1) + '" r="5" fill="#C8102E"/>' +
-      '<text x="' + (X(n) - 8).toFixed(1) + '" y="' + (Y(last) - 12).toFixed(1) + '" text-anchor="end" font-size="12" font-weight="700" fill="#C8102E">Spent ' + fm(last) + '</text>' +
-      '<circle cx="' + X(12).toFixed(1) + '" cy="' + Y(end).toFixed(1) + '" r="5" fill="#fff" stroke="#C8102E" stroke-width="2.5"/>' +
-      '<text x="' + (X(12) - 8).toFixed(1) + '" y="' + (Y(end) - 12).toFixed(1) + '" text-anchor="end" font-size="12" font-weight="700" fill="#C8102E">With open requests ' + fm(end) + '</text></svg>';
-    var short = bl.filter(function (b) { return end > b[1]; }).map(function (b) { return b[0]; });
-    return h + '<div class="ct3-nt">' + (short.length ? 'Approving every open request takes CapEx past the ' + short.map(escH).join(' and ') + ' budget' + (short.length > 1 ? 's' : '') + '.' : 'Approving every open request stays inside every budget scenario.') + ' The dashed part after ' + MON[n - 1] + ' spreads the open requests evenly to December; it is illustrative until request dates are loaded.</div>';
   }
   function mbcFy(o) { var t = 0; REG.forEach(function (g) { if (o.region && o.region !== 'All' && g.k !== o.region) return; BUS[g.k].forEach(function (b) { if (o.bu && o.bu !== 'All' && b.n !== o.bu) return; t += MBC_FY * g.w * b.s; }); }); return t; }
   function lookData() {
