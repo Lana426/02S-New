@@ -21300,7 +21300,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     for (g = Math.ceil(mn / stp) * stp; g <= mx + 1e-9; g += stp) tk.push(Math.round(g / stp) * stp);
     for (var ti = 0; ti < tk.length; ti++) { var gv = tk[ti]; h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(gv).toFixed(1) + '" y2="' + Y(gv).toFixed(1) + '" stroke="#f0f0f1"/><text x="' + (pl - 10) + '" y="' + (Y(gv) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#a1a1aa">' + (Math.abs(gv) < 1e-9 ? '$0' : escH(f(gv))) + '</text>'; }
     MON.forEach(function (m, k) { h += '<text x="' + X(k).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" fill="' + (o.now != null && k === o.now ? '#2B2B2B' : '#a1a1aa') + '" font-weight="' + (o.now != null && k === o.now ? 700 : 400) + '">' + m + '</text>'; });
-    if (o.zero) h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#2B2B2B" stroke-opacity=".35" stroke-width="1"/><text x="' + (pl + 4) + '" y="' + (Y(0) - 6).toFixed(1) + '" font-size="10.5" fill="#71717a">' + escH(o.zero) + '</text>';
+    if (o.zero) h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#2B2B2B" stroke-opacity=".35" stroke-width="1"/><text x="' + X(5).toFixed(1) + '" y="' + (Y(0) + 14).toFixed(1) + '" font-size="10.5" fill="#71717a">' + escH(o.zero) + '</text>';
     if (o.band) {
       var up = '', dn = '', b0 = o.band.from;
       for (i = b0; i < 12; i++) up += (up ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(o.band.hi[i]).toFixed(1);
