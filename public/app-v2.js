@@ -20390,7 +20390,17 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function ohRate(p, c, kind) { c = c || CT3.cfg; return ohRates(c, kind)[p.n]; }
   function ohAll(c) { return PLS.every(function (p) { return lineCfg(p, c).oh === 'rev'; }); }
-  var PERIODS = { ytd: ['FY26 YTD (Jan–Oct)', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], q3: ['Q3 FY26', [6, 7, 8]], l3: ['Last 3 months', [7, 8, 9]], oct: ['Oct 2026', [9]] };
+  var PERIODS = { ytd: ['FY26 YTD (Jan–Oct)', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]], q3: ['Q3 FY26', [6, 7, 8]], l3: ['Last 3 months', [7, 8, 9]], oct: ['Oct 2026', [9]], custom: ['Last 3 months', [7, 8, 9]] };
+  var RNG_U = { w: ['week', 'weeks', 'Weeks'], m: ['month', 'months', 'Months'], q: ['quarter', 'quarters', 'Quarters'] }, RNG_MAX = { w: 12, m: 12, q: 3 };
+  /* Time range: look back n weeks, months or quarters from the latest actuals. Weeks are taken as a share of the month (the data is monthly in this wireframe). Leading (forecast) windows come from the Outlook and the Next 4 weeks view. */
+  function rngClamp(f) { var u = RNG_U[f.pu] ? f.pu : 'm', mx = Math.min(RNG_MAX[u], u === 'q' ? 3 : 12); f.pu = u; f.pn = Math.max(1, Math.min(mx, Math.round(+f.pn || 1))); }
+  function syncPeriod() {
+    var f = CT3.f; rngClamp(f);
+    var W = f.pu === 'w' ? f.pn * 7 / 30.4 : f.pu === 'q' ? f.pn * 3 : f.pn, rem = Math.min(W, YTD), m = YTD - 1, ms = [], w = [];
+    while (rem > 1e-9 && m >= 0) { var t = Math.min(1, rem); ms.unshift(m); w.unshift(t); rem -= t; m--; }
+    ms.w = w; PERIODS.custom = ['Last ' + f.pn + ' ' + RNG_U[f.pu][f.pn === 1 ? 0 : 1], ms];
+  }
+
   var COMPARES = { aop: ['FY26 AOP', 1], py: ['Prior year', .9] };
   /* Views: the live view, weekly snapshots (automatic, taken after costs post) and quarterly snapshots (manual, e.g. Q2 v1). Factors are placeholders so a snapshot reads slightly behind live. */
   var VIEWS = { live: ['Live view', 1, 'Nov 20'], w1: ['Weekly · Nov 13', .992, 'Nov 13'], w2: ['Weekly · Nov 6', .984, 'Nov 6'], w3: ['Weekly · Oct 30', .975, 'Oct 30'], o1: ['Monthly · Oct 31', .978, 'Oct 31'], o2: ['Monthly · Sep 30', .96, 'Sep 30'], o3: ['Monthly · Aug 31', .94, 'Aug 31'], q1: ['Quarterly · Q1 v1', .90, 'Apr 8'], q2: ['Quarterly · Q2 v1', .94, 'Jul 9'], q3: ['Quarterly · Q3 v1', .999, 'Nov 24'], q4: ['Quarterly · Q4 v1', .999, 'Nov 24'] };
@@ -20450,7 +20460,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     operational: { n: 'Operational', m: ['O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'] },
     service: { n: 'Service', m: ['C1', 'C2'] }
   };
-  var DEF_F = { period: 'ytd', view: 'live', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
+  var DEF_F = { period: 'ytd', pn: 3, pu: 'm', view: 'live', compare: 'aop', region: 'All', bu: 'All', pillar: 'All', pl: 'All', ptype: 'All', sc: 'All', tier: 'All' };
   var CT3 = { screen: 'overview', stab: 'cfg', cq: 'base', cview: 'pl', cexp: {}, gexp: {}, wexp: {}, cs: '', cst: 'All', cpp: 'All', crg: 'All', cpg: 0, call: false, hper: 'y', hview: 'pl', hexp: {}, hlist: false, dview: 'pl', dexp: {}, opv: 'trail', own: 'all', method: '3m', view: 'pillar', f: copy(DEF_F), snap: {}, cfg: mkCfg(), draft: null, exp: {}, role: 'leader', bridge: 'rev', ver: 12, log: [{ v: 12, d: 'Nov 18', who: 'Staging Admin', items: [{ t: 'Revenue forecast: EMP, Fuel, CCEP, Fleet & Personnel Assets set to Run rate · last 3 months', reason: '–' }] }, { v: 11, d: 'Oct 30', who: 'Staging Admin', items: [{ t: 'Cost to complete: all lines set to their default', reason: '–' }] }] };
   var APPLY = {
     overview: ['period', 'view', 'compare', 'region', 'bu', 'pillar', 'pl', 'ptype'],
@@ -20507,7 +20517,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     });
     return r;
   }
-  function sumM(arr, ms) { var s = 0; ms.forEach(function (i) { s += arr[i]; }); return s; }
+  function sumM(arr, ms) { var s = 0; ms.forEach(function (i, j) { s += arr[i] * (ms.w ? ms.w[j] : 1); }); return s; }
   function baseO(extra) { var f = CT3.f; return mix({ region: f.region, bu: f.bu, pillar: f.pillar, pl: f.pl, ptype: f.ptype }, extra || {}); }
   function ct3Sum(o) {
     var f = CT3.f, a = ct3Agg(o), ms = PERIODS[f.period][1], cs = cmpIsSnap(f.compare), pf = cs ? 1 : COMPARES[f.compare][1], cr = cs ? vF(f.compare) / vF(f.view) : 1, cg = cs ? vM(f.compare) / vM(f.view) : 1;
@@ -20911,7 +20921,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var ap = APPLY[CT3.screen] || [], f = CT3.f, nAct = 0, h = '<div class="ct3-fb"><div class="ct3-fr">';
     var opS = CT3.screen === 'operational';
     var dmS = CT3.screen === 'demand';
-    h += '<div class="ct3-seg2' + (dmS ? ' off' : '') + '" role="group" aria-label="Period"' + (dmS ? ' title="Opportunities have no time horizon. Historical accuracy has its own period toggle."' : '') + '>' + Object.keys(PERIODS).map(function (k) { return '<button' + (dmS ? ' disabled' : '') + ' class="' + (f.period === k && !(opS && CT3.opv !== 'trail') ? 'on' : '') + '" onclick="' + (opS ? 'CT3Op(\'trail\');' : '') + 'ct3Set(\'period\',\'' + k + '\')">' + PERIODS[k][0] + '</button>'; }).join('') + (opS ? '<button class="' + (CT3.opv === 't4' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'t4\')">Trailing 4 weeks</button><button class="' + (CT3.opv === 'fwd' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'fwd\')">Next 4 weeks</button>' : '') + '</div>';
+    h += '<div class="ct3-seg2' + (dmS ? ' off' : '') + '" role="group" aria-label="Period"' + (dmS ? ' title="Opportunities have no time horizon. Historical accuracy has its own period toggle."' : '') + '>' + '<button' + (dmS ? ' disabled' : '') + ' class="' + (f.period === 'ytd' && !(opS && CT3.opv !== 'trail') ? 'on' : '') + '" onclick="' + (opS ? 'CT3Op(\'trail\');' : '') + 'ct3Set(\'period\',\'ytd\')">Year to date</button>' + (opS ? '<button class="' + (CT3.opv === 't4' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'t4\')">Trailing 4 weeks</button><button class="' + (CT3.opv === 'fwd' ? 'on' : '') + '" onclick="ct3Pref(\'opv\',\'fwd\')">Next 4 weeks</button>' : '') + '</div>';
+    h += rngCtl(dmS, opS);
     h += '<span class="ct3-vr"></span>';
     FLT_ORDER.forEach(function (k) {
       if (k === 'period') return;
@@ -20929,6 +20940,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<span class="ct3-sp"></span>' + (nAct ? '<button class="ct3-clr" onclick="ct3Reset()">Clear ' + nAct + ' filter' + (nAct > 1 ? 's' : '') + '</button>' : '');
     return h + '</div></div>';
   }
+  function rngCtl(dis, opS) {
+    var f = CT3.f, on = f.period === 'custom' && !(opS && CT3.opv !== 'trail'), mx = f.pu === 'q' ? 3 : 12, d = dis ? ' disabled' : '';
+    return '<div class="ct3-rng' + (on ? ' on' : '') + (dis ? ' off' : '') + '" role="group" aria-label="Time range"><span class="ct3-rl2">Last</span><button' + d + ' aria-label="Fewer" onclick="ct3Rng(\'n\',' + (f.pn - 1) + ')"' + (f.pn <= 1 ? ' disabled' : '') + '>−</button><b>' + f.pn + '</b><button' + d + ' aria-label="More" onclick="ct3Rng(\'n\',' + (f.pn + 1) + ')"' + (f.pn >= mx ? ' disabled' : '') + '>+</button><span class="ct3-ru">' + ['w', 'm', 'q'].map(function (u) { return '<button' + d + ' class="' + (f.pu === u ? 'on' : '') + '" onclick="ct3Rng(\'u\',\'' + u + '\')">' + RNG_U[u][2] + '</button>'; }).join('') + '</span></div>';
+  }
+  window.ct3Rng = function (k, v) { var f = CT3.f; if (CT3.screen === 'operational') CT3.opv = 'trail'; f[k === 'n' ? 'pn' : 'pu'] = v; f.period = 'custom'; rngClamp(f); CT3.open = null; ct3Render(); };
   function ct3Open(k) { CT3.open = CT3.open === k ? null : k; ct3Render(); }
 
   /* ───────── screens ───────── */
@@ -21069,6 +21085,14 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     h += '<div class="ct3-ct">Scale budgets to the business<span class="ct3-sp"></span>' + seg('cxd', [['off', 'As set'], ['o2s', '02S outlook'], ['mbc', 'McCarthy outlook'], ['spc', 'Self-perform civil']], drv) + '</div>';
     h += '<div class="ct3-nt">' + (on ? 'Budgets are set before the year starts, for the business size the plan assumed. Scaled, each 02S budget is multiplied by the ratio of ' + DRV[drv][2] + ', ' + fp(sc, 0) + ', to show the CapEx the business would need if it finishes there. A guide, not an approval.' : 'Budgets are set before the year starts. Pick a driver to see them scaled to where the business is heading.') + '</div>';
     h += '<div class="ct3-tiles ct3-t4">' + ptile('CapEx budget', fm(bud), on ? 'scaled ' + fp(sc, 0) + ' · set at ' + fm(C.budget) : '02S, full year', '', 'Manual load') + ptile('Spent to date', fm(C.ytd), fp(bud ? C.ytd / bud : 0, 0) + ' of budget', '', 'CMiC') + (on ? ptile('CapEx remaining', fm(rem), fp(bud ? rem / bud : 0, 0) + ' of budget left', '', 'Calculated') : tile('X1', fm(C.remaining), fp(1 - C.used, 0) + ' of budget left', '', '', 'Calculated')) + ptile('Open requests', fm(open), left < 0 ? fm(-left) + ' more than the budget left' : fm(left) + ' left after requests', left < 0 ? 'ct3-bad' : '', 'Manual load') + '</div>';
+    (function () {
+      var ca = CAPEX.cumAct.slice(), pl2 = CAPEX.cumAop.concat([(CAPEX.cumAop[9] + CAPEX.aop) / 2, CAPEX.aop]), pace = (ca[YTD - 1] - ca[YTD - 4]) / 3, pj = [], k2, sers;
+      for (k2 = 0; k2 < YTD - 1; k2++) pj.push(null); pj.push(ca[YTD - 1]); pj.push(ca[YTD - 1] + pace); pj.push(ca[YTD - 1] + pace * 2);
+      var ask = []; for (k2 = 0; k2 < 11; k2++) ask.push(null); ask.push(ca[YTD - 1] + open);
+      sers = [{ n: 'Spent to date', v: ca.concat([null, null]), c: '#18181b', w: 2.6, nolabel: 1 }, { n: 'At current pace', v: pj, c: '#71717a', dash: '2 4', w: 2.4 }, { n: 'Plan phasing', v: pl2, c: '#a1a1aa', dash: '5 4' }, { n: 'Spent + open requests', v: ask, c: '#dc2626' }];
+      if (on) sers.splice(3, 0, { n: 'Budget scaled to ' + DRV[drv][0].toLowerCase(), v: pl2.map(function (v) { return v * sc; }), c: '#2563eb', w: 2.4 });
+      h += '<div class="ct3-ct">Cumulative CapEx against budget</div>' + scnChart({ label: 'Cumulative CapEx spend against the budget phasing, with spend at the current pace and the open requests', h: 280, now: YTD - 1, floor0: 1, fmt: fm, series: sers }) + '<div class="ct3-lg"><span>Plan phasing is the budget spread over the year. Pick a driver above to see the budget scaled to where the business is heading. The red dot is spend to date plus all open requests.</span></div>';
+    })();
     function row(n, b, sp, o, cls, scale) {
       var bb = scale ? b * sc : b, r2 = bb - sp, aft = o == null ? null : r2 - o, was = scale && on ? '<small>set at ' + fm(b) + '</small>' : '';
       return '<tr class="' + cls + '"><td>' + n + '</td><td>' + fm(bb) + was + '</td><td>' + fm(sp) + '</td><td>' + fp(bb ? sp / bb : 0, 0) + '</td><td>' + fm(r2) + '</td><td>' + (o == null ? '–' : fm(o)) + '</td><td class="' + (aft == null || Math.abs(aft) < .05 ? '' : tone(aft)) + '">' + (aft == null || Math.abs(aft) < .05 ? '–' : fsm(aft)) + '</td></tr>';
@@ -21247,6 +21271,53 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     return '<div class="ct3-ct" style="margin-top:14px">' + escH(stp[1]) + ' · by product line, ' + (isP ? 'profit after overhead' : 'revenue') + '<span class="ct3-sp"></span><button class="ct3-clr" onclick="ct3BrStep(\'\')">Clear</button></div><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Product line</th><th>' + (t ? 'Amount' : 'Effect on outlook') + '</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td><b>' + escH(r.n) + '</b><small>' + escH(r.pillar) + '</small></td><td class="' + (t ? '' : tone(r.v)) + '">' + (t ? fm(r.v) : fsm(r.v)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   }
 
+
+  /* Scenario charts. A line per scenario, a shaded range between the lowest and highest, a marker for the latest actuals, labels at the line ends instead of a legend to decode, and a tooltip on every point. */
+  function scnChart(o) {
+    var W = 760, H = o.h || 300, pl = 60, pr = 168, pt = 16, pb = 30, all = [], i, g, f = o.fmt || fsm, e = [];
+    o.series.forEach(function (x) { x.v.forEach(function (y) { if (y != null) all.push(y); }); });
+    if (o.band) o.band.lo.concat(o.band.hi).forEach(function (y) { if (y != null) all.push(y); });
+    if (o.zero) all.push(0);
+    var mn = Math.min.apply(null, all), mx = Math.max.apply(null, all), pad = (mx - mn || 1) * .14; mn -= pad; mx += pad; if (o.floor0 && mn > 0) mn = 0;
+    function X(k) { return pl + k * (W - pl - pr) / 11; }
+    function Y(v) { return pt + (1 - (v - mn) / (mx - mn)) * (H - pt - pb); }
+    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ct3-svg ct3-scn" role="img" aria-label="' + escH(o.label) + '">';
+    if (o.now != null) h += '<rect x="' + X(o.now).toFixed(1) + '" y="' + pt + '" width="' + (X(11) - X(o.now)).toFixed(1) + '" height="' + (H - pt - pb) + '" fill="#f4f4f5"/><text x="' + (X(o.now) + 6).toFixed(1) + '" y="' + (pt + 11) + '" font-size="10" fill="#a0a0a6">Forecast</text><text x="' + (X(o.now) - 6).toFixed(1) + '" y="' + (pt + 11) + '" text-anchor="end" font-size="10" fill="#a0a0a6">Actual</text>';
+    for (g = 0; g < 5; g++) { var gv = mn + (mx - mn) * g / 4; h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(gv).toFixed(1) + '" y2="' + Y(gv).toFixed(1) + '" stroke="#ededee"/><text x="' + (pl - 7) + '" y="' + (Y(gv) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#8a8a92">' + escH(f(gv)) + '</text>'; }
+    MON.forEach(function (m, k) { h += '<text x="' + X(k).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="#8a8a92">' + m + '</text>'; });
+    if (o.zero) h += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#71717a" stroke-width="1.2"/><text x="' + (W - pr + 8) + '" y="' + (Y(0) + 3.5).toFixed(1) + '" font-size="11" fill="#71717a">' + escH(o.zero) + '</text>';
+    if (o.band) {
+      var up = '', dn = '', b0 = o.band.from;
+      for (i = b0; i < 12; i++) up += (up ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(o.band.hi[i]).toFixed(1);
+      for (i = 11; i >= b0; i--) dn += 'L' + X(i).toFixed(1) + ' ' + Y(o.band.lo[i]).toFixed(1);
+      h += '<path d="' + up + dn + 'Z" fill="#2563eb" opacity=".10"/>';
+    }
+    if (o.now != null) h += '<line x1="' + X(o.now).toFixed(1) + '" x2="' + X(o.now).toFixed(1) + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#a1a1aa" stroke-dasharray="3 3"/>';
+    o.series.forEach(function (se) {
+      var d = '', pen = false, last = -1, n = 0;
+      se.v.forEach(function (v, k) { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; last = k; n++; });
+      if (n > 1) h += '<path d="' + d + '" fill="none" stroke="' + se.c + '" stroke-width="' + (se.w || 2) + '"' + (se.dash ? ' stroke-dasharray="' + se.dash + '"' : '') + ' stroke-linejoin="round" stroke-linecap="round"/>';
+      se.v.forEach(function (v, k) { if (v == null) return; h += (n === 1 ? '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="4.5" fill="' + se.c + '"/>' : '') + '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="9" fill="transparent"><title>' + escH(se.n + ' · ' + MON[k] + ' · ' + f(v)) + '</title></circle>'; });
+      if (last >= 0 && !se.nolabel) e.push({ y: Y(se.v[last]), c: se.c, t: se.n, v: f(se.v[last]) });
+    });
+    e.sort(function (a, b) { return a.y - b.y; }); for (i = 1; i < e.length; i++) if (e[i].y - e[i - 1].y < 15) e[i].y = e[i - 1].y + 15;
+    e.forEach(function (x) { h += '<circle cx="' + (X(11) + 9).toFixed(1) + '" cy="' + (x.y - 3.5).toFixed(1) + '" r="3.5" fill="' + x.c + '"/><text x="' + (X(11) + 17).toFixed(1) + '" y="' + x.y.toFixed(1) + '" font-size="11.5" fill="#27272a"><tspan font-weight="700">' + escH(x.v) + '</tspan> <tspan fill="#71717a">' + escH(x.t) + '</tspan></text>'; });
+    return h + '</svg>';
+  }
+  /* Today vs needed, one row per item: a dot for each and a bar between them. */
+  function dumbbell(rows, unit) {
+    var W = 760, rh = 34, H = rows.length * rh + 34, pl = 170, pr = 70, mx = 0;
+    rows.forEach(function (r) { mx = Math.max(mx, r.a, r.b); }); mx *= 1.1;
+    function X(v) { return pl + v / mx * (W - pl - pr); }
+    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ct3-svg ct3-scn" role="img" aria-label="FTE today and needed in FY27">';
+    for (var g = 0; g <= 4; g++) { var gv = mx * g / 4; h += '<line x1="' + X(gv).toFixed(1) + '" x2="' + X(gv).toFixed(1) + '" y1="18" y2="' + (H - 6) + '" stroke="#ededee"/><text x="' + X(gv).toFixed(1) + '" y="12" text-anchor="middle" font-size="10.5" fill="#8a8a92">' + Math.round(gv) + '</text>'; }
+    rows.forEach(function (r, i) {
+      var y = 34 + i * rh, up = r.b >= r.a, c = up ? '#2563eb' : '#dc2626';
+      h += '<text x="' + (pl - 12) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="#27272a" font-weight="600">' + escH(r.n) + '</text><line x1="' + X(r.a).toFixed(1) + '" x2="' + X(r.b).toFixed(1) + '" y1="' + y + '" y2="' + y + '" stroke="' + c + '" stroke-width="4" stroke-linecap="round" opacity=".35"/><circle cx="' + X(r.a).toFixed(1) + '" cy="' + y + '" r="6" fill="#fff" stroke="#18181b" stroke-width="2"><title>' + escH(r.n + ' today · ' + r.a.toFixed(1) + ' ' + unit) + '</title></circle><circle cx="' + X(r.b).toFixed(1) + '" cy="' + y + '" r="6" fill="' + c + '"><title>' + escH(r.n + ' needed in FY27 · ' + r.b.toFixed(1) + ' ' + unit) + '</title></circle><text x="' + (Math.max(X(r.a), X(r.b)) + 14).toFixed(1) + '" y="' + (y + 4) + '" font-size="11.5" fill="' + c + '" font-weight="700">' + (up ? '+' : '−') + Math.abs(r.b - r.a).toFixed(1) + '</text>';
+    });
+    return h + '</svg><div class="ct3-lg"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #18181b;margin-right:5px;vertical-align:-1px"></i>Today</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#2563eb;margin-right:5px;vertical-align:-1px"></i>Needed in FY27 at the target revenue per FTE</span></div>';
+  }
+
   /* Pace scenarios: carry a pace through the rest of the year. Pace is actual ÷ plan, so the plan's seasonality is kept. Best and worst are the best and lowest month so far. */
   var PACE_LO = .94, PACE_HI = 1.05; /* sample actuals barely move month to month, so the bear and bull cases use a sample spread around year-to-date pace until real monthly actuals are loaded */
   function paceBlock() {
@@ -21260,6 +21331,11 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       return '<tr class="' + cls + '"><td>' + lbl + '</td><td>' + (ctl ? '<span id="ct3-pv">' + Math.round(pace * 100) + '%</span>' : fp(pace, 0)) + '<small>of plan pace</small></td><td>' + fm(q.rr) + '</td><td><b>' + fm(q.out) + '</b></td><td class="' + tone(q.out - q.fyAop) + '">' + fsm(q.out - q.fyAop) + '</td><td>' + fm(pro) + '</td><td class="' + tone(pro - aopP) + '">' + fsm(pro - aopP) + '</td></tr>';
     }
     var h = '<section class="ct3-blk"><header><div><h2>Pace scenarios</h2><div class="ct3-q">Where the full year lands if the rest of the year runs at a given pace · pace is actual ÷ plan, so the plan’s seasonality is kept</div></div></header>';
+    var cg = [], cA = 0, cP = 0, mi, yp = Math.max(lo, Math.min(hi, Math.round(x * 100))) / 100, pb = rest ? base.rr * (12 - YTD) / rest : 1;
+    for (mi = 0; mi < YTD; mi++) { cA += s.act[mi]; cP += s.aop[mi]; cg.push(cA - cP); }
+    function sv(X) { var v = [], g0 = cg[YTD - 1], m2; for (m2 = 0; m2 < YTD - 1; m2++) v.push(null); v.push(g0); for (m2 = YTD; m2 < 12; m2++) { g0 += s.aop[m2] * (X - 1); v.push(g0); } return v; }
+    var vb = sv(P.worst), vu = sv(P.best);
+    h += '<div class="ct3-ct">Cumulative revenue vs plan, by scenario</div>' + scnChart({ label: 'Cumulative revenue against plan by month, with the bear, base, bull and your-pace scenarios', h: 300, now: YTD - 1, zero: 'On plan', band: { from: YTD - 1, lo: vb, hi: vu }, series: [{ n: 'Actual', v: cg.concat([null, null]), c: '#18181b', w: 2.6, nolabel: 1 }, { n: 'Bull case', v: vu, c: '#16a34a', dash: '5 4' }, { n: 'Base case', v: sv(pb), c: '#71717a', dash: '2 4', w: 2.4 }, { n: 'Your pace', v: sv(yp), c: '#2563eb', w: 2.6 }, { n: 'Bear case', v: vb, c: '#dc2626', dash: '5 4' }] }) + '<div class="ct3-lg"><span>Each line is the running gap to plan. The shaded range runs from the bear to the bull case. The line ends where the year lands against AOP.</span></div>';
     h += '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Scenario</th><th>Pace</th><th>Nov–Dec per month</th><th>Full-year revenue</th><th>vs AOP</th><th>Full-year profit</th><th>vs AOP</th></tr></thead><tbody>' +
       row('<b>Bear case</b><small>Lowest month so far, carried to year end</small>', P.worst, 'ct3-pr') + row('<b>Base case</b><small>Each line’s forecast method, as set in Settings</small>', null, 'ct3-pr') + row('<b>Bull case</b><small>Best month so far, carried to year end</small>', P.best, 'ct3-pr') +
       row('<span class="ct3-ind">Last week</span>', P.wk, 'ct3-sub') + row('<span class="ct3-ind">Last month</span>', P.m1, 'ct3-sub') + row('<span class="ct3-ind">Last 3 months</span>', P.m3, 'ct3-sub') + row('<span class="ct3-ind">Year to date</span>', P.ytd, 'ct3-sub') + row('<span class="ct3-ind">Plan pace</span>', 1, 'ct3-sub') +
@@ -21273,7 +21349,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     var h = head('financial', 'Financial', 'Plan to date and full-year outlook', '');
     var sS = '';
     h += '<div class="ct3-stt">' + [['sum', 'Summary'], ['wsc', 'Weekly scorecard'], ['out', 'Outlook'], ['capex', 'CapEx']].map(function (t) { return '<button class="' + ((CT3.ftab || 'sum') === t[0] ? 'on' : '') + '" onclick="ct3Pref(\'ftab\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
-    sS += '<div class="ct3-ct">Year to date</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs ' + cn, tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + '</div>';
+    sS += '<div class="ct3-ct">' + (CT3.f.period === 'ytd' ? 'Year to date' : PERIODS[CT3.f.period][0]) + '</div><div class="ct3-tiles">' + tile('F1', fm(S.rev), fsp(S.rev / S.aop - 1) + ' · ' + fsm(S.gap) + ' vs ' + cn, tone(S.gap)) + tile('K1', fm(S.rev - S.op), fp(1 - S.gmP) + ' of revenue direct', '') + tile('K2', fm(S.op), fp(S.opP) + ' margin · ' + fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + '</div>';
     sS += '<div class="ct3-ct">Full-year outlook<span class="ct3-sp"></span>' + methodTags() + '</div><div class="ct3-tiles">' + tile('F4', fm(O.out), 'Nov–Dec ' + fm(O.rr) + '/mo, in line with the plan’s seasonality', '') + tile('K3', fm(O.out - K3p), fp(1 - O.gmP) + ' of revenue direct', '') + tile('K4', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin', '') + '</div>';
     sS += orSummary(K3p, O);
     sS += '<div class="ct3-ct">Margin and plan gap</div><div class="ct3-tiles ct3-t4">' + tile('F2', fp(S.gmP), fbps(S.gmP - S.gmT) + ' vs ' + ct, tone(S.gmP - S.gmT)) + tile('F3', fp(S.opP), fbps(S.opP - S.opT) + ' vs ' + cn, tone(S.opP - S.opT)) + tile('F5', fm(O.gmOut), fp(O.gmP) + ' margin', '') + tile('F6', fsm(O.gap), fsp(O.gap / O.fyAop) + ' vs AOP', tone(O.gap)) + '</div>';
@@ -21399,7 +21475,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     'Procurement': { rev: 48.7, lines: { 'Small Tools & Consumables': [3.91, 0, 34.3] }, shared: [1.39, 1.9] }
   }, PEOPLE_OTHER = [2.9, 25.05], PEOPLE_REV = 396.2;
   function peopleBlock(f) {
-    var ex = CT3.pplx || {}, tg = CT3.rpf || {}, ALL = { region: 'All', bu: 'All', ptype: 'All' }, rows = '', tP = 0, tF = 0, tR = 0, tG = 0, tN = 0, tY = 0, tG27 = 0, F27 = {}, PY = {}, GA27 = {}, PGA = {}, PBY = {};
+    var ex = CT3.pplx || {}, tg = CT3.rpf || {}, ALL = { region: 'All', bu: 'All', ptype: 'All' }, rows = '', fb = [], tP = 0, tF = 0, tR = 0, tG = 0, tN = 0, tY = 0, tG27 = 0, F27 = {}, PY = {}, GA27 = {}, PGA = {}, PBY = {};
     PLS.forEach(function (p) { PBY[p.n] = p; });
     lookLines(lookData()).forEach(function (l) { var g = l.f27 * (ohRate(PBY[l.n], CT3.cfg, 'act') || 0); F27[l.n] = l.f27; PY[l.pillar] = (PY[l.pillar] || 0) + l.f27; GA27[l.n] = g; PGA[l.pillar] = (PGA[l.pillar] || 0) + g; });
     function rv(o) { return ct3Out(mix(ALL, o)); }
@@ -21421,16 +21497,19 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
       if (f.pl !== 'All') { rows += sub; return; }
       rows += row('<b>' + (open ? '▾ ' : '▸ ') + escH(pp.k) + '</b>', pj, ga, pv.out, pv.ga, 'ct3-dr', ' onclick="ct3PplExp(\'' + escH(jsq(pp.k)) + '\')"', null, { tgt: tgt, fy: PY[pp.k], ga: PGA[pp.k], k: pp.k, input: 1 });
       if (open) rows += sub + row('<span class="ct3-ind">Shared and other in pillar</span>', d.shared[0] * ps, d.shared[1] * ps, null, null, 'ct3-sub');
+      fb.push({ n: pp.k, a: pj + ga, b: (PY[pp.k] || 0) / tgt });
       tF += pj + ga; tP += pj; tR += pv.out; tG += pv.ga; tN += (PY[pp.k] || 0) / tgt; tY += PY[pp.k] || 0; tG27 += PGA[pp.k] || 0;
     });
     if (f.pillar === 'All' && f.pl === 'All') {
       var tv = rv({ pillar: 'All', pl: 'All' }), os = tv.out / PEOPLE_REV, oj = PEOPLE_OTHER[0] * os, og = PEOPLE_OTHER[1] * os, sf = oj + og, cur2 = tv.out / sf, tgt2 = tg['Shared overhead'] != null ? tg['Shared overhead'] : Math.round(cur2 * 10) / 10;
       rows += row('<b>Shared overhead</b><small>02S General, Solution Centers, National Programs</small>', oj, og, tv.out, tv.ga, 'ct3-pr', '', null, { tgt: tgt2, fy: tY, ga: tG27, k: 'Shared overhead', input: 1, rnote: 'all 02S revenue ÷ these FTE', gnote: 'all 02S G&A ÷ these FTE', tnote: 'revenue supported per FTE' });
+      fb.push({ n: 'Shared overhead', a: sf, b: tY / tgt2 });
       tF += sf; tP += oj; tN += tY / tgt2;
       rows += '<tr class="ct3-tot"><td><b>Total 02S</b></td><td>' + tF.toFixed(1) + '</td><td>' + fm(tv.out / tF) + '</td><td>$' + Math.round(tv.ga / tF * 1000) + 'k</td><td>–</td><td>' + fm(tY) + '</td><td>' + fm(tG27) + '</td><td><b>' + tN.toFixed(1) + '</b><small>' + (tN - tF >= 0 ? '+' : '−') + Math.abs(tN - tF).toFixed(1) + ' vs today</small></td></tr>';
     }
     CT3.fteCur = { part: !(f.pillar === 'All' && f.pl === 'All'), changed: PILLARS.filter(function (pp) { return tg[pp.k] != null; }).map(function (pp) { return { k: pp.k, tgt: tg[pp.k] }; }).concat(tg['Shared overhead'] != null ? [{ k: 'Shared overhead', tgt: tg['Shared overhead'] }] : []), need: tN, cur: tF };
     return '<section class="ct3-blk"><header><div><h2>Revenue and G&A per FTE</h2><div class="ct3-q">People per pillar and product line · FY26 revenue outlook per FTE · set a target revenue per FTE to see the people the FY27 forecast needs</div></div></header>' +
+      (fb.length > 1 ? '<div class="ct3-ct">People today and needed in FY27, by pillar</div>' + dumbbell(fb, 'FTE') : '') +
       '<div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar / product line</th><th>FTE</th><th>Revenue per FTE</th><th>G&A per FTE</th><th>Target revenue per FTE</th><th>FY27 revenue</th><th>FY27 G&A</th><th>FTE needed in FY27</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="ct3-fn2">The target starts at today’s revenue per FTE. Change it for a pillar to ask, for example, how many people Prefab needs at $6M per FTE instead of $6.8M. Product lines move in step with their pillar’s target, because headcount is only held at pillar level today. FTE needed = FY27 revenue ÷ target. FY27 G&A = FY27 revenue × each line’s FY26 G&A rate, so it grows with the business and assumes no change in overhead rates. Shared overhead is the people behind that G&A: its target is the revenue each of them supports, so these FTE grow with the business too. FTE is scaled by pillar to this view’s sample revenue. G&A per FTE uses the G&A allocated in the profit. Lines under 1 FTE in the workbook show a dash. Not cut by period, region or business unit.</div>' + scenBlock('fte') + '</section>';
   }
@@ -21851,7 +21930,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     '.ct3-rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ct3-ro{text-align:left;border:1px solid var(--g250);border-radius:12px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:5px;transition:border-color .15s,box-shadow .15s}.ct3-ro:hover{border-color:var(--g400)}.ct3-ro.on{border-color:var(--charcoal);box-shadow:0 0 0 1px var(--charcoal)}.ct3-ro b{font-size:13.5px;display:flex;align-items:center;gap:9px}.ct3-ro b i{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--g400);display:inline-block;flex:none;box-sizing:border-box}.ct3-ro.on b i{border:5px solid var(--charcoal)}.ct3-ro span{font-size:12px;color:var(--g500);line-height:1.5;padding-left:24px}.ct3-ro.dis{opacity:.4;pointer-events:none}' +
     '.ct3-nt{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--g600);margin-top:12px;line-height:1.5}.ct3-nt:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--g400);margin-top:6px;flex:none}' +
     '.ct3-gate{position:fixed;inset:0;background:rgba(24,24,27,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:100000;display:grid;place-items:center;padding:16px}.ct3-gc{background:#fff;border-radius:18px;max-width:460px;width:100%;padding:24px 26px 20px;box-shadow:0 24px 60px rgba(0,0,0,.3);animation:ct3pop .16s ease-out}.ct3-gc h3{font-size:18px;font-weight:700;margin:14px 0 6px}.ct3-gc p,.ct3-gc li{font-size:13px;color:var(--g600);line-height:1.6}.ct3-gc ul{margin:10px 0 20px 18px;padding:0}.ct3-gi{width:40px;height:40px;border-radius:12px;background:#fef3c7;color:#b45309;display:grid;place-items:center}.ct3-gb{display:flex;justify-content:flex-end;gap:8px}' +
-    '@media (max-width:800px){.ct3-rg,.ct3-fcg{grid-template-columns:1fr}.ct3-rl{display:none}}';
+    '.ct3-rng{display:inline-flex;align-items:center;gap:2px;background:rgba(24,24,27,.06);border-radius:11px;padding:3px}.ct3-rng .ct3-rl2{font-size:12.5px;font-weight:600;color:var(--g600);padding:0 6px 0 9px}.ct3-rng>button{width:24px;height:28px;border-radius:7px;font-size:15px;font-weight:600;color:var(--g700)}.ct3-rng>button:hover:not(:disabled){background:#fff}.ct3-rng>button:disabled{opacity:.35;cursor:not-allowed}.ct3-rng>b{min-width:22px;text-align:center;font-size:13px}.ct3-ru{display:inline-flex;gap:2px;margin-left:6px}.ct3-ru button{font-size:12.5px;font-weight:600;color:var(--g600);padding:6px 10px;border-radius:8px}.ct3-ru button:hover{color:var(--g900)}.ct3-ru button.on{background:var(--g100);color:var(--g900)}.ct3-rng.on .ct3-ru button.on{background:#fff;color:var(--g900);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04)}.ct3-rng.off{opacity:.45;pointer-events:none}@media (max-width:800px){.ct3-rg,.ct3-fcg{grid-template-columns:1fr}.ct3-rl{display:none}}';
   function ct3Css() {
     if ($e('ct3-css')) return;
     var s = document.createElement('style'); s.id = 'ct3-css';
@@ -21897,6 +21976,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function ct3Render() {
     var m = $e('ct3-main'); if (!m) return;
+    syncPeriod();
     var y = window.scrollY;
     m.innerHTML = (CT3.screen === 'settings' ? '' : filterBar()) + (SCREENS_FN[CT3.screen] || scOverview)();
     ct3Decorate(m);
