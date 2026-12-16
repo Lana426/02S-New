@@ -20337,9 +20337,20 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   /* National programs: pooled, then shared across the regions by fixed percentages per business unit (loaded manually from FP&A; placeholders here). Regional jobs go straight to the region that owns them. */
   var NAT_SPLIT = { 'Renewables': { 'Southwest': .35, 'Central': .20, 'Southern': .15, 'Northern': .30 }, 'Water': { 'Southwest': .25, 'Central': .30, 'Southern': .25, 'Northern': .20 }, 'Mission Critical': { 'Southwest': .28, 'Central': .29, 'Southern': .20, 'Northern': .23 } };
   var NAT_ALLOC = true;
-  /* Opportunities and risks: entered by hand per pillar ($M, full year). Real items only; nothing is added to land a target. Placeholder values. */
-  var OR_DEF = { 'Equipment': [2.0, 3.5], 'Prefab': [1.0, 2.5], 'Professional services': [.3, .4], 'Logistics': [.2, .5], 'Procurement': [.6, .4] };
-  function orCfg(c) { var r = {}, s0 = (c && c.or) || {}; PILLARS.forEach(function (pp) { var d = OR_DEF[pp.k] || [0, 0], x = s0[pp.k] || {}; r[pp.k] = { opp: typeof x.opp === 'number' && isFinite(x.opp) ? x.opp : d[0], risk: typeof x.risk === 'number' && isFinite(x.risk) ? x.risk : d[1] }; }); return r; }
+  /* Opportunities come from the opportunities module (unsold opportunity dollars × win rate × share of the year left × plan margin). Risks are entered by hand per pillar ($M, full year). Real items only; nothing is added to land a target. Placeholder risk values. */
+  var OR_DEF = { 'Equipment': 3.5, 'Prefab': 2.5, 'Professional services': .4, 'Logistics': .5, 'Procurement': .4 };
+  function orCfg(c) { var r = {}, s0 = (c && c.or) || {}; PILLARS.forEach(function (pp) { var x = s0[pp.k] || {}; r[pp.k] = { risk: typeof x.risk === 'number' && isFinite(x.risk) ? x.risk : (OR_DEF[pp.k] || 0) }; }); return r; }
+  var ORO = null;
+  function orOpp(k) {
+    if (!ORO) {
+      var svf = CT3.f; CT3.f = DEF_F;
+      try {
+        ORO = {}; var P = pipe(baseO()), wr = P.planned ? P.sold / P.planned : 0;
+        oppRows().forEach(function (r) { var a = ct3Agg({ pl: r.n }), fy = 0, g = 0, i; for (i = 0; i < 12; i++) { fy += a.aop[i]; g += a.gmA[i]; } ORO[r.pillar] = (ORO[r.pillar] || 0) + Math.max(0, r.opp - r.sold) * wr * ((12 - YTD) / 12) * (fy ? g / fy : 0); });
+      } finally { CT3.f = svf; }
+    }
+    return ORO[k] || 0;
+  }
   var FC_L = { rr3: 'Run rate · last 3 months', rrytd: 'Run rate · YTD average', pc: '% complete', ep: 'Execution plan + opportunity' }, FY_L = { share: 'Opportunities + 02S share of McCarthy', rr: '02S run rate', rrm: '02S run rate, scaled with McCarthy growth' }, CTC_L = { ytd: 'Hold YTD margin', plan: 'Plan margin' }, OH_L = { rev: 'By revenue', gm: 'By gross margin', none: 'None' };
   var FIELD_L = { fc: 'Revenue forecast', ctc: 'Cost to complete', oh: 'Overhead' }, SET_L = { fc: FC_L, ctc: CTC_L, oh: OH_L };
   function withCfg(c, fn) { var sv = CT3.cfg; CT3.cfg = c; try { return fn(); } finally { CT3.cfg = sv; } }
@@ -20417,7 +20428,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     K1: { n: 'Cost to date', k: 'm', plain: 'Total cost of delivering the revenue earned so far.', formula: 'Revenue − operating profit, including allocated G&A.', cut: 'Pillar × product line × region × business unit' },
     K2: { n: 'Profit to date', k: 'm', plain: 'Operating profit after overhead so far this year.', formula: 'Gross margin − allocated G&A, using the overhead method set for each line in Settings.', cut: 'Pillar × product line × region × business unit' },
     K3: { n: 'Full-year cost outlook', k: 'm', plain: 'Where cost ends the year, given each line’s forecast and cost-to-complete method.', formula: 'Full-year revenue outlook − full-year profit outlook.', cut: 'Pillar × product line × region × business unit' },
-    K4: { n: 'Full-year profit outlook', k: 'm', plain: 'Where operating profit ends the year, given each line’s forecast and overhead setting.', formula: 'Full-year gross margin outlook − allocated G&A, using the overhead method set for each line in Settings. G&A comes from Anaplan budgets and forecasts (manual load) and CMiC GL actuals. Also shown after opportunities and risks: profit outlook + opportunities − risks, entered by hand per pillar in Settings.', cut: 'Pillar × product line × region × business unit' },
+    K4: { n: 'Full-year profit outlook', k: 'm', plain: 'Where operating profit ends the year, given each line’s forecast and overhead setting.', formula: 'Full-year gross margin outlook − allocated G&A, using the overhead method set for each line in Settings. G&A comes from Anaplan budgets and forecasts (manual load) and CMiC GL actuals. Also shown after opportunities and risks: profit outlook + opportunities (from the opportunities module) − risks (entered by hand per pillar in Settings).', cut: 'Pillar × product line × region × business unit' },
     T1: { n: 'Opportunity $ tied to CMiC jobs', k: 'p', plain: 'Share of opportunity dollars matched to their CMiC job.', formula: 'Opportunity $ with a CMiC job ÷ all opportunity $.', cut: 'Pillar × product line × region' },
     T2: { n: 'Opportunity $ with an execution plan', k: 'p', plain: 'Share of tied opportunity dollars that have an execution plan.', formula: 'Execution plan $ ÷ opportunity $ tied to a CMiC job.', cut: 'Pillar × product line × region' },
     T3: { n: 'Sold vs planned gap', k: 'm', plain: 'Sold value that did not carry into the execution plan.', formula: 'Sold value − execution plan value, for opportunities with a plan.', cut: 'Pillar × product line' },
@@ -20537,13 +20548,13 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     }
     return { rr: c.rr, out: c.out, fyAop: fyAop, gap: c.out - fyAop, gmOut: c.gmOut, gmP: c.out ? c.gmOut / c.out : 0, gmRem: c.gmRem, ga: c.ga, series: s };
   }
-  /* Opportunities and risks entered per pillar in Settings, scaled to the view by each pillar's share of its full-year revenue outlook. */
+  /* Opportunities (from the opportunities module) and risks (entered in Settings), per pillar, scaled to the view by each pillar's share of its full-year revenue outlook. */
   function orNet(o) {
     var opp = 0, rsk = 0, c = orCfg(CT3.cfg);
     PILLARS.forEach(function (pp) {
       if (o.pillar && o.pillar !== 'All' && pp.k !== o.pillar) return;
       var full = ct3Out({ pillar: pp.k }).out, part = ct3Out(mix(o, { pillar: pp.k })).out, r = full ? part / full : 0;
-      opp += c[pp.k].opp * r; rsk += c[pp.k].risk * r;
+      opp += orOpp(pp.k) * r; rsk += c[pp.k].risk * r;
     });
     return { opp: opp, risk: rsk, net: opp - rsk };
   }
@@ -21271,8 +21282,8 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function orSummary(K3p, O) {
     var r = orNet(baseO()), after = K3p + r.net;
-    return '<section class="ct3-blk"><header><div><h2>Opportunities and risks</h2><div class="ct3-q">Full-year profit outlook before and after the opportunities and risks entered in Settings</div></div></header><div class="ct3-tiles ct3-t4">' +
-      ptile('Profit outlook', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin, before') + ptile('Opportunities', '+' + fm(r.opp), 'Entered by hand, by pillar', '', 'Manual load') + ptile('Risks', '−' + fm(r.risk), 'Entered by hand, by pillar', '', 'Manual load') + ptile('After opportunities and risks', fm(after), fp(O.out ? after / O.out : 0) + ' margin · ' + fsm(r.net) + ' net') + '</div>' +
+    return '<section class="ct3-blk"><header><div><h2>Opportunities and risks</h2><div class="ct3-q">Full-year profit outlook before and after opportunities (from the opportunities module) and risks (entered in Settings)</div></div></header><div class="ct3-tiles ct3-t4">' +
+      ptile('Profit outlook', fm(K3p), fp(O.out ? K3p / O.out : 0) + ' margin, before') + ptile('Opportunities', '+' + fm(r.opp), 'From the opportunities module, by pillar') + ptile('Risks', '−' + fm(r.risk), 'Entered by hand, by pillar', '', 'Manual load') + ptile('After opportunities and risks', fm(after), fp(O.out ? after / O.out : 0) + ' margin · ' + fsm(r.net) + ' net') + '</div>' +
       '<div class="ct3-nt">Opportunities and risks are real items only. Nothing is added to land a target total.</div></section>';
   }
   function finTable(dim) {
@@ -21516,7 +21527,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     eqinv: ['Equipment, inventory and asset locations', 'T3 to Foundry', 'p', 'Yard Hub has generally accurate equipment, but not bulk inventory on hand.'],
     emptime: ['Employees and time capture', 'SuccessFactors, CMiC timesheets', 'a', 'Department assignments and craft vs. staff are available; mechanic time arrives with Phase 3.'],
     execplans: ['Execution plans', 'Foundry Portal / Command Center', 'p', 'Planning items before orders. A pilot has been live since Oct 29.'],
-    orm: ['Opportunities and risks', 'Manual entry in Settings', 'm', 'Entered by hand for each pillar in v1. Over time opportunities come from the opportunity list and Control Tower; risks stay manual.'],
+    orm: ['Risks', 'Manual entry in Settings', 'm', 'Entered by hand for each pillar. Opportunities are not entered: they come from the opportunities module.'],
     capex: ['CapEx: AOP, purchasing authorizations and actuals', 'Manual form (AOP) · CMiC (actuals)', 'm', 'AOP CapEx is loaded manually in v1. YTD actual is loaded from CMiC. Variance is calculated in Control Tower. Detailed categories are pending from the client.'],
     lifecycle: ['Opportunity, bell-ring, request and fulfilled-demand dates', 'Foundry, CMiC, Yard Hub', 'p', 'Needs the bell-ring, request and fulfilled-demand dates tied to each opportunity. Opportunity snapshots are not yet kept.'],
     util: ['Utilization data for Prefab, Logistics and Procurement', 'Client data owner', 'x', 'Not yet received. Utilization views expand beyond equipment and professional services when it arrives.'],
@@ -21524,7 +21535,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   };
   var TABX = { demand: [['execplans', 'Plan coverage'], ['opps', 'Plan coverage, lifecycle timers'], ['lifecycle', 'Lifecycle timers']], operational: [['util', 'More utilization views']], service: [['cft', 'Feedback themes, NPS, ease of interaction']] };
   var DEPS = { F1: ['jobactuals', 'jobs', 'aop'], F2: ['jobactuals', 'eqcost', 'aop'], F3: ['jobactuals', 'ga02', 'gambc', 'gabud'], F4: ['billings', 'jobactuals'], F5: ['billings', 'jobactuals', 'eqcost'], F6: ['billings', 'jobactuals', 'aop'], F7: ['jobactuals', 'mbcjobs'],
-    K1: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K2: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K3: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K4: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud', 'orm'],
+    K1: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K2: ['jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K3: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud'], K4: ['billings', 'jobactuals', 'eqcost', 'ga02', 'gambc', 'gabud', 'opps', 'orm'],
     D2: ['opps', 'crm'], D3: ['crm', 'opps', 'mbcjobs', 'jobs'], T1: ['opps', 'crm', 'jobs'], T2: ['opps', 'jobs', 'execplans'], T3: ['opps', 'jobs', 'execplans'], T4: ['opps', 'jobs', 'execplans'], T5: ['opps', 'jobs', 'execplans', 'jobactuals'], T6: ['execplans', 'jobs', 'jobactuals', 'billings'],
     O1: ['eqinv', 'billings'], O2: ['billings', 'eqcost', 'eqinv'], O3: ['emptime', 'jobs'], O4: ['eqinv', 'billings', 'emptime'], O5: ['billings', 'eqinv', 'execplans', 'emptime'], O6: ['billings', 'execplans', 'eqinv', 'emptime'], O7: ['eqinv', 'eqcost'], F8: ['jobactuals', 'billings', 'aop'], X1: ['capex'], C1: ['execplans', 'billings'], C2: ['execplans', 'billings'] };
   function readyRows(sec) {
@@ -21544,7 +21555,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   }
   function orChanges(d, c) {
     var a = orCfg(c), b = orCfg(d), r = [];
-    PILLARS.forEach(function (pp) { [['opp', 'opportunities'], ['risk', 'risks']].forEach(function (f) { if (a[pp.k][f[0]] !== b[pp.k][f[0]]) r.push({ f: 'or', t: 'Opportunities and risks: ' + pp.k + ' ' + f[1] + ' changed from ' + fm(a[pp.k][f[0]]) + ' to ' + fm(b[pp.k][f[0]]) }); }); });
+    PILLARS.forEach(function (pp) { if (a[pp.k].risk !== b[pp.k].risk) r.push({ f: 'or', t: 'Risks: ' + pp.k + ' changed from ' + fm(a[pp.k].risk) + ' to ' + fm(b[pp.k].risk) }); });
     return r;
   }
   function lineChanges(d, c) { return lineChanges0(d, c).concat(orChanges(d, c)); }
@@ -21587,15 +21598,15 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
   function orBlock(d) {
     var cur = orCfg(d), sv = orCfg(CT3.cfg), to = 0, tr = 0;
     var rows = PILLARS.map(function (pp) {
-      var c = cur[pp.k], v = sv[pp.k]; to += c.opp; tr += c.risk;
-      function inp(f) { return '<input class="ct3-reason' + (c[f] !== v[f] ? ' chg' : '') + '" style="width:100px;max-width:100px;flex:0 0 100px" type="number" step="0.1" min="0" value="' + c[f] + '" onchange="ct3Or(\'' + escH(jsq(pp.k)) + '\',\'' + f + '\',this.value)">'; }
-      return '<tr><td><b>' + escH(pp.k) + '</b></td><td>' + inp('opp') + '</td><td>' + inp('risk') + '</td><td class="' + tone(c.opp - c.risk) + '">' + fsm(c.opp - c.risk) + '</td></tr>';
+      var c = cur[pp.k], v = sv[pp.k], op = orOpp(pp.k); to += op; tr += c.risk;
+      var inp = '<input class="ct3-reason' + (c.risk !== v.risk ? ' chg' : '') + '" style="width:100px;max-width:100px;flex:0 0 100px" type="number" step="0.1" min="0" value="' + c.risk + '" onchange="ct3Or(\'' + escH(jsq(pp.k)) + '\',this.value)">';
+      return '<tr><td><b>' + escH(pp.k) + '</b></td><td>+' + fm(op) + '</td><td>' + inp + '</td><td class="' + tone(op - c.risk) + '">' + fsm(op - c.risk) + '</td></tr>';
     }).join('');
-    return '<section class="ct3-blk"><header><div><h2>Opportunities and risks</h2><div class="ct3-q">Entered by hand for each pillar, full year, in $M. Added to the profit outlook on Financial.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar</th><th>Opportunities ($M)</th><th>Risks ($M)</th><th>Net</th></tr></thead><tbody>' + rows +
-      '<tr class="ct3-tot"><td><b>Total</b></td><td>' + fm(to) + '</td><td>' + fm(tr) + '</td><td class="' + tone(to - tr) + '">' + fsm(to - tr) + '</td></tr></tbody></table></div>' +
-      '<div class="ct3-nt">Manual in v1. Over time, opportunities come from the opportunity list and Control Tower; risks stay manual.</div><div class="ct3-nt">Real items only. There is no general risk line to land a total.</div></section>';
+    return '<section class="ct3-blk"><header><div><h2>Opportunities and risks</h2><div class="ct3-q">Full year, by pillar. Added to the profit outlook on Financial.</div></div></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>Pillar</th><th>Opportunities (from the opportunities module)</th><th>Risks ($M, entered by hand)</th><th>Net</th></tr></thead><tbody>' + rows +
+      '<tr class="ct3-tot"><td><b>Total</b></td><td>+' + fm(to) + '</td><td>' + fm(tr) + '</td><td class="' + tone(to - tr) + '">' + fsm(to - tr) + '</td></tr></tbody></table></div>' +
+      '<div class="ct3-nt">Opportunities are calculated, not entered: opportunity dollars not yet sold × win rate × share of the year left × the pillar’s plan margin. They follow the opportunities module on Demand &amp; adoption.</div><div class="ct3-nt">Risks are entered by hand. Real items only; there is no general risk line to land a total.</div></section>';
   }
-  window.ct3Or = function (k, f, v) { if (CT3.role !== 'admin' || !CT3.draft) return; var n = parseFloat(v); if (!isFinite(n)) return; var o = orCfg(CT3.draft); o[k][f] = Math.max(0, Math.round(n * 10) / 10); CT3.draft.or = o; ct3Render(); };
+  window.ct3Or = function (k, v) { if (CT3.role !== 'admin' || !CT3.draft) return; var n = parseFloat(v); if (!isFinite(n)) return; var o = orCfg(CT3.draft); o[k].risk = Math.max(0, Math.round(n * 10) / 10); CT3.draft.or = o; ct3Render(); };
   function natBlock() {
     var rg = REG.filter(function (g) { return g.k !== 'National Programs'; }).map(function (g) { return g.k; });
     return '<section class="ct3-blk"><header><div><h2>National programs</h2><div class="ct3-q">Pooled, then shared across the regions by these fixed percentages</div></div><span class="ct3-sp"></span><span class="ct3-tag">Manual load</span></header><div class="ct3-tw"><table class="ct3-t"><thead><tr><th>National program</th>' + rg.map(function (k) { return '<th>' + k + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
@@ -21932,7 +21943,7 @@ try{_obRecon();}catch(e){window.__obErr=e.message;}
     'Remainder, not yet detailed': ['Remainder, not yet detailed', 'Opportunity dollars with no execution plan yet.', 'Opportunity $ − execution plan $.', ''],
     'Lifecycle timers': ['Lifecycle timers', 'Average days between two events, showing where work stalls.', 'Average days from event A to event B, weighted by each pillar’s plan revenue. Estimate requested → delivered is the same as the close time on Service.', 'Illustrative. Needs the bell-ring, request and fulfilled-demand dates tied to each opportunity.'],
     'Feedback themes': ['Feedback themes', 'The top themes in feedback submitted through the Customer Portal, with NPS and ease-of-interaction scores.', 'Theme share = comments in the theme ÷ all comments (filterable by product line). Takeaway = a short summary of what the comments in the theme say, to be written from the comments once feedback flows. Arrow = change in share vs last quarter. NPS = % promoters − % detractors. Ease of interaction = average score.', 'Illustrative. Depends on the client feedback tool (CFT), which is planned. Tool, launch date and data source are to be confirmed.'],
-    'Opportunities and risks': ['Opportunities and risks', 'Full-year profit outlook before and after the opportunities and risks entered in Settings.', 'After = profit outlook + opportunities − risks. Both are entered per pillar (full year, $M) and scaled to the view by each pillar’s share of its revenue outlook. Nothing is added to land a target total.', 'Manual in v1. Opportunities will come from the opportunity list and Control Tower over time; risks stay manual.'],
+    'Opportunities and risks': ['Opportunities and risks', 'Full-year profit outlook before and after opportunities and risks.', 'After = profit outlook + opportunities − risks. Opportunities = unsold opportunity dollars × win rate × share of the year left × the pillar’s plan margin, taken from the opportunities module. Risks are entered per pillar in Settings. Both are scaled to the view by each pillar’s share of its revenue outlook. Nothing is added to land a target total.', 'Opportunity figures are illustrative until the opportunity pipeline is live. Risks are manual.'],
     'National programs': ['National programs', 'How national program results are shared across the regions.', 'Regional jobs go to the region that owns them. National program revenue, cost and profit are pooled, then shared across the regions by fixed percentages per business unit, so the regions add up to the total.', 'Percentages are loaded from FP&A. Placeholders until provided.'],
     'NPS': ['NPS', 'How likely users are to recommend 02S.', '% promoters − % detractors from the client feedback tool.', 'Awaiting the client feedback tool (CFT).'],
     'Ease of interaction': ['Ease of interaction', 'How easy users find working with 02S.', 'Average ease score from the client feedback tool.', 'Awaiting the client feedback tool (CFT).'],
